@@ -209,8 +209,8 @@ export default async function ProductPage({ params }: Props) {
           {manual && product.sections?.length ? (
             <div className="product-disclosures">
               {product.sections.map(({ title, items }, index) => (
-                // Lista estática do collection.json: a posição é uma chave
-                // estável e aceita títulos ou itens repetidos.
+                // A ficha só muda quando a peça é salva: a posição é uma
+                // chave estável e aceita títulos ou itens repetidos.
                 <details key={index} open={index === 0}>
                   <summary>{title}</summary>
                   {items.length === 1 ? (

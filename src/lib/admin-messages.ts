@@ -29,7 +29,11 @@ export const adminMessages: Record<string, string> = {
     'A sincronização excedeu o tempo reservado. O catálogo anterior foi preservado.',
   catalog_limit_exceeded:
     'O catálogo excede o limite de 200 anúncios deste MVP. É necessário ampliar a estratégia de sincronização.',
-  invalid_input: 'Dados de curadoria inválidos.',
+  invalid_input: 'Dados inválidos. Confira o formulário.',
+  product_saved:
+    'Peça salva. Ela já aparece na vitrine, se não estiver oculta.',
+  product_deleted: 'Peça excluída.',
+  product_not_found: 'Peça não encontrada.',
   token_exchange_uncertain:
     'A renovação não foi confirmada. Reconecte a conta para evitar reutilizar um token.',
 };

@@ -1,15 +1,22 @@
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { database } from '@/lib/db/client';
 import { integrationRepository as repo } from '@/lib/db/integration.repository';
 import { catalogRepository } from '@/lib/db/catalog.repository';
 import { demoProducts } from '@/lib/catalog/demo';
+import { productRepository } from '@/lib/db/product.repository';
+import type { ManualProductInput } from '@/lib/catalog/manual';
+const tucano = 'camiseta-fab-embraer-emb-312-tucano';
+async function migrate() {
+  for (const file of (await readdir('migrations')).sort())
+    await database().unsafe(await readFile(`migrations/${file}`, 'utf8'));
+}
 beforeAll(async () => {
   const target = new URL(process.env.DATABASE_TEST_URL ?? 'http://invalid');
   if (target.hostname !== '127.0.0.1' || target.pathname !== '/bunkerpop_test')
     throw new Error('Use a disposable local bunkerpop_test database.');
   vi.stubEnv('DATABASE_URL', target.href);
-  await database().unsafe(await readFile('migrations/001_initial.sql', 'utf8'));
+  await migrate();
   await database().unsafe(
     'TRUNCATE integration, catalog_snapshot, product_overrides, operation_lease, login_rate_limit',
   );
@@ -113,5 +120,72 @@ describe('PostgreSQL repositories', () => {
     for (let i = 0; i < 9; i++) answers.push(await repo.allowLogin());
     expect(answers.slice(0, 8)).toEqual(Array(8).fill(true));
     expect(answers[8]).toBe(false);
+  });
+});
+describe('Manual products repository', () => {
+  const shirt: ManualProductInput = {
+    slug: 'camiseta-integracao',
+    name: 'Camiseta de integração',
+    description: 'Teste.',
+    price: 89.9,
+    categories: ['geek'],
+    variants: [{ size: 'P', color: 'Preto' }],
+    sections: [{ title: 'Cuidados', items: ['Lave pelo avesso.'] }],
+    photos: [
+      { url: '/colecao/camiseta-integracao/frente.webp', alt: 'Frente' },
+    ],
+    featured: false,
+    hidden: false,
+    reference: null,
+  };
+  it('seeds the first product once and keeps it when migrations run again', async () => {
+    await database()`DELETE FROM manual_products WHERE slug <> ${tucano}`;
+    await migrate();
+    await migrate();
+    const products = await productRepository.list();
+    expect(products.filter((p) => p.slug === tucano)).toHaveLength(1);
+    expect(products.find((p) => p.slug === tucano)).toMatchObject({
+      price: null,
+      featured: true,
+      createdAt: '2026-12-15',
+      categories: ['militares'],
+    });
+    expect(products.find((p) => p.slug === tucano)?.photos).toHaveLength(3);
+  });
+  it('creates, updates, rejects duplicate slugs and removes products', async () => {
+    await productRepository.create(shirt);
+    await expect(productRepository.create(shirt)).rejects.toThrow('slug_taken');
+    expect(await productRepository.findBySlug(shirt.slug)).toMatchObject({
+      ...shirt,
+      createdAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+    });
+    await productRepository.update(shirt.slug, {
+      ...shirt,
+      slug: 'ignored-new-slug',
+      price: null,
+      hidden: true,
+      photos: [
+        { url: '/colecao/camiseta-integracao/costas.webp', alt: 'Costas' },
+        shirt.photos[0],
+      ],
+    });
+    const updated = await productRepository.findBySlug(shirt.slug);
+    expect(updated).toMatchObject({ price: null, hidden: true });
+    expect(updated?.photos.map((p) => p.alt)).toEqual(['Costas', 'Frente']);
+    expect(await productRepository.findBySlug('ignored-new-slug')).toBeNull();
+    await expect(
+      productRepository.update('inexistente', shirt),
+    ).rejects.toThrow('product_not_found');
+    expect(await productRepository.remove(shirt.slug)).toEqual([
+      '/colecao/camiseta-integracao/costas.webp',
+      '/colecao/camiseta-integracao/frente.webp',
+    ]);
+    expect(await productRepository.remove(shirt.slug)).toBeNull();
+  });
+  it('rejects invalid data before writing', async () => {
+    await expect(
+      productRepository.create({ ...shirt, slug: 'invalida', photos: [] }),
+    ).rejects.toThrow();
+    expect(await productRepository.findBySlug('invalida')).toBeNull();
   });
 });

@@ -12,19 +12,20 @@ export default defineConfig({
       use: { ...devices['iPhone 13'], defaultBrowserType: 'chromium' },
     },
   ],
-  webServer: {
-    command: 'npm run start -- -p 3002',
-    url: 'http://localhost:3002',
+  webServer: [3002, 3003].map((port) => ({
+    command: `npm run start -- -p ${port}`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: false,
     timeout: 120000,
     env: {
-      CATALOG_MODE: 'demo',
+      // 3002 cobre o painel em demonstração; 3003, o cadastro da coleção manual.
+      CATALOG_MODE: port === 3002 ? 'demo' : 'manual',
       SITE_INDEXABLE: 'false',
-      SITE_URL: 'http://localhost:3002',
+      SITE_URL: `http://localhost:${port}`,
       DATABASE_URL: target.href,
       ADMIN_PASSWORD: 'browser-test-only-admin-password',
       SESSION_SECRET: 'browser-test-only-session-secret-32-characters',
       CRON_SECRET: 'browser-test-only-cron-secret-32-characters',
     },
-  },
+  })),
 });
