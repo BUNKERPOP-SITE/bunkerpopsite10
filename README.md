@@ -40,23 +40,17 @@ O Playwright inicia e encerra seu próprio servidor de produção na porta 3000.
 
 ## Exibir a coleção sem vendas
 
-Use `CATALOG_MODE=manual` para mostrar apenas os produtos de `src/lib/catalog/collection.json`. Sem a variável, a primeira peça cadastrada substitui a demonstração. O valor explícito `demo` continua exibindo os conceitos. No modo manual, o site não exige banco, não sincroniza, não exibe links de compra e mantém a indexação desativada.
+Use `CATALOG_MODE=manual` para mostrar as peças cadastradas no painel. Sem a variável, ou com `demo`, o site exibe os conceitos de demonstração. No modo manual, o site não sincroniza, não exibe links de compra e mantém a indexação desativada. Ele exige PostgreSQL e, para enviar fotos, um armazenamento Vercel Blob público.
 
-Cada peça recebe `name`, um `slug` estável e único, a data de cadastro `createdAt` (AAAA-MM-DD) e uma lista `photos` com os nomes dos arquivos de `public/colecao/<slug>/`. A primeira foto é a capa. Use apenas fotos autorizadas para publicação. O repositório e os arquivos dessa pasta são públicos.
+Aplique `npm run db:migrate`, configure `ADMIN_PASSWORD`, `SESSION_SECRET`, `DATABASE_URL` e `BLOB_READ_WRITE_TOKEN` e acesse `/admin/produtos`. A migração inclui a primeira peça, cujas fotos ficam em `public/colecao/`. Se o banco estiver fora do ar, a vitrine informa indisponibilidade e não exibe a demonstração no lugar.
 
-Os campos opcionais são `description`, `price` em reais, `featured`, `categories` com os identificadores de categoria e `variants` com objetos contendo `size` e/ou `color`. Registre apenas combinações confirmadas. A vitrine omite dados ausentes.
+Cada peça tem nome, endereço (`/produto/<slug>`, gerado pelo nome e fixo depois de criado), descrição, valor opcional, até 8 fotos com descrição de cada uma, categorias, tamanhos e cores, blocos da ficha (como modelo, cuidados e garantia), destaque e opção de ocultar. Cada tamanho marcado vale para todas as cores informadas. O link do anúncio original no Mercado Livre é opcional, serve só para controle interno e nunca aparece no site.
 
-Também são opcionais:
-
-- `photoAlts`: uma descrição para cada foto, na mesma ordem de `photos`, usada como texto alternativo. Se informada, precisa ter a mesma quantidade de itens de `photos`.
-- `sections`: blocos da ficha na página do produto, cada um com `title` e uma lista `items` não vazia. O primeiro bloco aparece aberto. Um bloco com um único item é exibido como parágrafo.
-- `reference`: link HTTPS do anúncio original no Mercado Livre (`mercadolivre.com.br`), apenas para controle interno. Ele é validado, mas nunca aparece no site.
-
-Execute `npm test` para conferir os registros e as fotos antes da publicação.
+As fotos são reduzidas para no máximo 1600 px e convertidas para WebP no navegador antes do envio, o que também remove metadados como a localização. Navegadores que não geram WebP enviam JPEG. Use apenas fotos autorizadas para publicação: as fotos enviadas ficam em URLs públicas.
 
 ## Ativar a sincronização do Mercado Livre
 
-Configure as variáveis de `.env.example`, aplique `npm run db:migrate`, use `CATALOG_MODE=live` e conecte a conta em `/admin`. Depois execute a sincronização. O modo live exibe somente os anúncios sincronizados. Os arquivos da coleção manual permanecem no repositório, sem envio para o Mercado Livre. Não envie senhas ou tokens por chat.
+Configure as variáveis de `.env.example`, aplique `npm run db:migrate`, use `CATALOG_MODE=live` e conecte a conta em `/admin`. Depois execute a sincronização. O modo live exibe somente os anúncios sincronizados. As peças da coleção manual permanecem no banco, sem envio para o Mercado Livre. Não envie senhas ou tokens por chat.
 
 Sem credenciais do vendedor, o fluxo OAuth e as chamadas reais ainda precisam de validação com a conta. O MVP suporta uma conta e até 200 anúncios por sincronização completa, com orçamento de execução de 110 segundos. Catálogos maiores precisam de sincronização incremental antes de ampliar o limite.
 

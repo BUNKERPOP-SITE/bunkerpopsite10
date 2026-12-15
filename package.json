@@ -21,6 +21,7 @@
     "node": ">=22.0.0 <25"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "lucide-react": "^1.92.0",
     "next": "^16.5.1",
     "postgres": "^4.3.0",

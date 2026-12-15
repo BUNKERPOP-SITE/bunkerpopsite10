@@ -1,6 +1,6 @@
 # Testes
 
-`npm test` executa filtros, combinações de variações, compra condicionada, validação de URLs, adapter, criptografia, sessões, transporte e sincronização com API simulada. O refresh de uso único nunca é reenviado automaticamente. Falha parcial não substitui snapshot.
+`npm test` executa as regras da coleção manual (valor, variações, fotos, formulário e actions do cadastro com banco e Blob simulados), filtros, combinações de variações, compra condicionada, validação de URLs, adapter, criptografia, sessões, transporte e sincronização com API simulada. O refresh de uso único nunca é reenviado automaticamente. Falha parcial não substitui snapshot.
 
 `npm run test:e2e` usa build de produção, inicia servidor próprio e executa cenários desktop e mobile no Chromium. Cobre home, filtros por URL, limpeza da busca, categoria, produto, indisponibilidade de compra fictícia, 404, proteção administrativa, cron e noindex. Inclui axe na home e produto. Screenshots ficam em test-results, ignorados pelo Git.
 
@@ -15,9 +15,9 @@ npm run test:integration
 docker stop bunkerpop-test
 ```
 
-Aguardar o PostgreSQL aceitar conexões antes de rodar. A suíte aplica a migração, testa armazenamento JSONB, curadoria, restrição do vendedor, marcador de refresh, rate limit, concorrência e rejeição de escritas por lease substituído.
+Aguardar o PostgreSQL aceitar conexões antes de rodar. A suíte aplica todas as migrações, testa o cadastro de produtos e a peça inicial da migração, armazenamento JSONB, curadoria, restrição do vendedor, marcador de refresh, rate limit, concorrência e rejeição de escritas por lease substituído.
 
-Com o mesmo banco descartável configurado, executar `npm run test:admin` para login inválido/válido, cookies protegidos, sync bloqueado em demo e logout, em desktop/mobile. Zerar o contador de tentativas do banco descartável entre execuções para respeitar o limite real do login (por exemplo, reaplicando a suíte de repositórios antes). As credenciais desta suíte são fictícias e não devem ser usadas em implantação.
+Com o mesmo banco descartável configurado e as migrações aplicadas (a suíte de repositórios faz isso), executar `npm run test:admin`. Ela sobe dois servidores: demo (porta 3002) para login inválido/válido, cookies protegidos, sync bloqueado e logout; manual (porta 3003) para proteção do cadastro, erros do formulário, envio de foto sem Blob configurado e valor publicado sem compra. Roda em desktop/mobile. A suíte de repositórios esgota o limite de tentativas de login; antes do `test:admin`, zerar o contador com `docker exec bunkerpop-test psql -U postgres -d bunkerpop_test -c "TRUNCATE login_rate_limit"`. O envio real ao Vercel Blob é validado manualmente em Preview, com token próprio do ambiente. As credenciais desta suíte são fictícias e não devem ser usadas em implantação.
 
 ## Aceitação adicional
 

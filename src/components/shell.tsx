@@ -58,7 +58,7 @@ export async function Header() {
           desativadas.
         </div>
       )}
-      {catalog.mode === 'live' && (catalog.stale || catalog.unavailable) && (
+      {catalog.mode !== 'demo' && (catalog.stale || catalog.unavailable) && (
         <div className="demo-bar" role="region" aria-label="Aviso da vitrine">
           {catalog.unavailable
             ? 'Catálogo temporariamente indisponível. Tente novamente mais tarde.'

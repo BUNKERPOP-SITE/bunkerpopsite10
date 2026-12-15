@@ -1,22 +1,43 @@
 import 'server-only';
 import { cache } from 'react';
 import { demoProducts } from './demo';
-import { isManual, manualProducts } from './manual';
+import { isManual, toManualProduct } from './manual';
 import type { Catalog } from './model';
 import { isLive } from '../site';
 import { catalogRepository } from '../db/catalog.repository';
+import { productRepository } from '../db/product.repository';
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
-  if (!isLive()) {
-    const manual = isManual();
+  if (isManual()) {
+    try {
+      const records = await productRepository.list();
+      return {
+        products: records.filter((r) => !r.hidden).map(toManualProduct),
+        mode: 'manual',
+        syncedAt: null,
+        stale: false,
+        unavailable: false,
+      };
+    } catch {
+      // Sem fallback: a coleção manual nunca é trocada pela demonstração.
+      console.error('manual_catalog_read_failed');
+      return {
+        products: [],
+        mode: 'manual',
+        syncedAt: null,
+        stale: false,
+        unavailable: true,
+      };
+    }
+  }
+  if (!isLive())
     return {
-      products: manual ? manualProducts : demoProducts,
-      mode: manual ? 'manual' : 'demo',
+      products: demoProducts,
+      mode: 'demo',
       syncedAt: null,
       stale: false,
       unavailable: false,
     };
-  }
   try {
     const snapshot = await catalogRepository.read();
     return {

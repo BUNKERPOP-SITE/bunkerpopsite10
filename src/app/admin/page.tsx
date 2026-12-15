@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { requireAdmin } from '@/lib/security/auth';
 import { integrationRepository } from '@/lib/db/integration.repository';
 import { getCatalog } from '@/lib/catalog/service';
@@ -73,6 +74,11 @@ export default async function AdminPage({
         </div>
       </dl>
       <div className="admin-toolbar">
+        {catalog.mode === 'manual' && (
+          <Link className="button button-primary" href="/admin/produtos">
+            Gerenciar produtos
+          </Link>
+        )}
         <form action={connect}>
           <button className="button button-dark">
             Conectar Mercado Livre ↗
@@ -108,7 +114,12 @@ export default async function AdminPage({
                 </td>
                 <td>
                   {p.source === 'manual' ? (
-                    'Cadastro manual — somente leitura'
+                    <Link
+                      className="underlined-link"
+                      href={`/admin/produtos/${p.slug}`}
+                    >
+                      Editar no cadastro
+                    </Link>
                   ) : p.source === 'demo' ? (
                     'Produto demonstrativo — somente leitura'
                   ) : (

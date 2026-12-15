@@ -1,0 +1,505 @@
+'use client';
+import Image from 'next/image';
+import Link from 'next/link';
+import {
+  startTransition,
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from 'react';
+import { saveProduct } from '@/app/admin/produtos/actions';
+import { categories, slugify } from '@/lib/catalog/model';
+import {
+  maxPhotos,
+  sizeOptions,
+  type ManualProductRecord,
+} from '@/lib/catalog/manual';
+import type {
+  PhotoEntry,
+  ProductField,
+  ProductFormState,
+} from '@/lib/catalog/manual-form';
+import { convertPhoto, maxUploadBytes } from '@/lib/images/to-webp';
+
+type Photo =
+  | { id: string; kind: 'existing'; url: string; alt: string }
+  | { id: string; kind: 'new'; blob: Blob; preview: string; alt: string };
+type Section = { id: string; title: string; items: string };
+
+let nextId = 0;
+const newId = () => `item-${++nextId}`;
+
+function formatPriceInput(price: number | null) {
+  return price === null ? '' : price.toFixed(2).replace('.', ',');
+}
+
+function FieldError({
+  errors,
+  field,
+}: {
+  errors?: ProductFormState['errors'];
+  field: ProductField;
+}) {
+  const message = errors?.[field];
+  return message ? (
+    <span className="form-error" id={`${field}-error`}>
+      {message}
+    </span>
+  ) : null;
+}
+
+export function ProductForm({
+  product,
+}: {
+  product: ManualProductRecord | null;
+}) {
+  const [state, formAction, pending] = useActionState(saveProduct, {});
+  const [name, setName] = useState(product?.name ?? '');
+  const [slug, setSlug] = useState(product?.slug ?? '');
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [photos, setPhotos] = useState<Photo[]>(
+    () =>
+      product?.photos.map((p) => ({ id: newId(), kind: 'existing', ...p })) ??
+      [],
+  );
+  const [sections, setSections] = useState<Section[]>(
+    () =>
+      product?.sections.map((s) => ({
+        id: newId(),
+        title: s.title,
+        items: s.items.join('\n'),
+      })) ?? [],
+  );
+  const [localError, setLocalError] = useState('');
+  const [converting, setConverting] = useState(false);
+  const previews = useRef(new Set<string>());
+
+  useEffect(() => {
+    const urls = previews.current;
+    return () => urls.forEach((url) => URL.revokeObjectURL(url));
+  }, []);
+
+  const errors = state.errors;
+  const describedBy = (field: ProductField) =>
+    errors?.[field] ? `${field}-error` : undefined;
+  const sizes = new Set(product?.variants.flatMap((v) => v.size ?? []));
+  const colors = [
+    ...new Set(product?.variants.flatMap((v) => v.color ?? [])),
+  ].join(', ');
+
+  async function addPhotos(event: ChangeEvent<HTMLInputElement>) {
+    const files = [...(event.target.files ?? [])];
+    event.target.value = '';
+    if (!files.length) return;
+    if (photos.length + files.length > maxPhotos) {
+      setLocalError(`Use até ${maxPhotos} fotos por peça.`);
+      return;
+    }
+    setLocalError('');
+    setConverting(true);
+    try {
+      const added: Photo[] = [];
+      for (const file of files) {
+        const blob = await convertPhoto(file);
+        const preview = URL.createObjectURL(blob);
+        previews.current.add(preview);
+        added.push({ id: newId(), kind: 'new', blob, preview, alt: '' });
+      }
+      setPhotos((current) => [...current, ...added]);
+    } catch {
+      setLocalError(
+        'Não foi possível ler uma das fotos. Use JPEG, PNG, WebP ou HEIC.',
+      );
+    } finally {
+      setConverting(false);
+    }
+  }
+
+  function movePhoto(index: number, offset: -1 | 1) {
+    setPhotos((current) => {
+      const next = [...current];
+      [next[index], next[index + offset]] = [next[index + offset], next[index]];
+      return next;
+    });
+  }
+
+  function removePhoto(id: string) {
+    setPhotos((current) => {
+      const photo = current.find((p) => p.id === id);
+      if (photo?.kind === 'new') {
+        URL.revokeObjectURL(photo.preview);
+        previews.current.delete(photo.preview);
+      }
+      return current.filter((p) => p.id !== id);
+    });
+  }
+
+  function updateSection(id: string, change: Partial<Section>) {
+    setSections((current) =>
+      current.map((s) => (s.id === id ? { ...s, ...change } : s)),
+    );
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const uploadBytes = photos.reduce(
+      (total, p) => total + (p.kind === 'new' ? p.blob.size : 0),
+      0,
+    );
+    if (uploadBytes > maxUploadBytes) {
+      setLocalError(
+        'As fotos novas passam do limite de envio. Salve com menos fotos novas e adicione as demais depois.',
+      );
+      return;
+    }
+    setLocalError('');
+    const data = new FormData(event.currentTarget);
+    const manifest: PhotoEntry[] = photos.map((photo, index) => {
+      if (photo.kind === 'existing')
+        return { kind: 'existing', url: photo.url, alt: photo.alt };
+      const field = `file-${index}`;
+      const extension = photo.blob.type === 'image/webp' ? 'webp' : 'jpg';
+      data.append(field, photo.blob, `foto-${index}.${extension}`);
+      return { kind: 'new', file: field, alt: photo.alt };
+    });
+    data.set('photos', JSON.stringify(manifest));
+    data.set(
+      'sections',
+      JSON.stringify(
+        sections
+          .map((s) => ({
+            title: s.title.trim(),
+            items: s.items
+              .split('\n')
+              .map((item) => item.trim())
+              .filter(Boolean),
+          }))
+          .filter((s) => s.title || s.items.length),
+      ),
+    );
+    startTransition(() => formAction(data));
+  }
+
+  return (
+    <form className="product-form" onSubmit={submit} noValidate>
+      {product && (
+        <input type="hidden" name="originalSlug" value={product.slug} />
+      )}
+      {(state.message || localError) && (
+        <p className="admin-message" role="alert">
+          {localError || state.message}
+        </p>
+      )}
+
+      <fieldset className="form-block">
+        <legend>Identificação</legend>
+        <label>
+          Nome da peça
+          <input
+            name="name"
+            required
+            maxLength={160}
+            value={name}
+            aria-invalid={!!errors?.name}
+            aria-describedby={describedBy('name')}
+            onChange={(e) => {
+              setName(e.target.value);
+              if (!product && !slugEdited) setSlug(slugify(e.target.value));
+            }}
+          />
+          <FieldError errors={errors} field="name" />
+        </label>
+        <label>
+          Endereço da página
+          <span className="field-hint">
+            {product
+              ? 'O endereço não muda depois de criado, para não quebrar links compartilhados.'
+              : 'Gerado a partir do nome. Use letras minúsculas, números e hífens.'}
+          </span>
+          <input
+            name="slug"
+            maxLength={120}
+            value={slug}
+            readOnly={!!product}
+            aria-invalid={!!errors?.slug}
+            aria-describedby={describedBy('slug')}
+            onChange={(e) => {
+              setSlug(e.target.value);
+              setSlugEdited(true);
+            }}
+          />
+          <FieldError errors={errors} field="slug" />
+        </label>
+        <label>
+          Descrição
+          <textarea
+            name="description"
+            rows={5}
+            maxLength={5000}
+            defaultValue={product?.description}
+            aria-invalid={!!errors?.description}
+            aria-describedby={describedBy('description')}
+          />
+          <FieldError errors={errors} field="description" />
+        </label>
+        <label>
+          Valor (R$)
+          <span className="field-hint">
+            Opcional. Exemplo: 89,90. O site mostra o valor, mas não recebe
+            pedidos.
+          </span>
+          <input
+            name="price"
+            inputMode="decimal"
+            autoComplete="off"
+            defaultValue={formatPriceInput(product?.price ?? null)}
+            aria-invalid={!!errors?.price}
+            aria-describedby={describedBy('price')}
+          />
+          <FieldError errors={errors} field="price" />
+        </label>
+      </fieldset>
+
+      <fieldset className="form-block">
+        <legend>Fotos</legend>
+        <p className="field-hint">
+          A primeira foto é a capa. As fotos são reduzidas e convertidas no seu
+          navegador antes do envio. Descreva cada uma para quem usa leitor de
+          tela.
+        </p>
+        {photos.length > 0 && (
+          <ol className="photo-list">
+            {photos.map((photo, index) => (
+              <li key={photo.id}>
+                <Image
+                  src={photo.kind === 'existing' ? photo.url : photo.preview}
+                  alt=""
+                  width={96}
+                  height={96}
+                  unoptimized
+                />
+                <label>
+                  Descrição da foto {index + 1}
+                  {index === 0 && ' (capa)'}
+                  <input
+                    value={photo.alt}
+                    maxLength={300}
+                    required
+                    onChange={(e) =>
+                      setPhotos((current) =>
+                        current.map((p) =>
+                          p.id === photo.id ? { ...p, alt: e.target.value } : p,
+                        ),
+                      )
+                    }
+                  />
+                </label>
+                <div className="photo-actions">
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={index === 0}
+                    onClick={() => movePhoto(index, -1)}
+                  >
+                    Subir<span className="sr-only"> foto {index + 1}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    disabled={index === photos.length - 1}
+                    onClick={() => movePhoto(index, 1)}
+                  >
+                    Descer<span className="sr-only"> foto {index + 1}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() => removePhoto(photo.id)}
+                  >
+                    Remover<span className="sr-only"> foto {index + 1}</span>
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ol>
+        )}
+        <label className="file-picker">
+          <span className="button button-dark">
+            {converting ? 'Preparando fotos…' : 'Adicionar fotos'}
+          </span>
+          <input
+            className="sr-only"
+            type="file"
+            accept="image/*"
+            multiple
+            disabled={converting || photos.length >= maxPhotos}
+            aria-describedby={describedBy('photos')}
+            onChange={addPhotos}
+          />
+        </label>
+        <FieldError errors={errors} field="photos" />
+      </fieldset>
+
+      <fieldset className="form-block">
+        <legend>Organização</legend>
+        <fieldset aria-describedby={describedBy('categories')}>
+          <legend>Categorias</legend>
+          <div className="check-grid">
+            {categories.map((c) => (
+              <label key={c.slug}>
+                <input
+                  type="checkbox"
+                  name="categories"
+                  value={c.slug}
+                  defaultChecked={product?.categories.includes(c.slug)}
+                />
+                {c.name}
+              </label>
+            ))}
+          </div>
+          <FieldError errors={errors} field="categories" />
+        </fieldset>
+        <fieldset aria-describedby={describedBy('sizes')}>
+          <legend>Tamanhos</legend>
+          <div className="check-grid">
+            {sizeOptions.map((size) => (
+              <label key={size}>
+                <input
+                  type="checkbox"
+                  name="sizes"
+                  value={size}
+                  defaultChecked={sizes.has(size)}
+                />
+                {size}
+              </label>
+            ))}
+          </div>
+          <FieldError errors={errors} field="sizes" />
+        </fieldset>
+        <label>
+          Cores
+          <span className="field-hint">
+            Separe por vírgula. Cada tamanho marcado vale para todas as cores.
+          </span>
+          <input
+            name="colors"
+            placeholder="Ex.: Preto, Branco"
+            defaultValue={colors}
+            aria-invalid={!!errors?.colors}
+            aria-describedby={describedBy('colors')}
+          />
+          <FieldError errors={errors} field="colors" />
+        </label>
+        <div className="check-grid">
+          <label>
+            <input
+              type="checkbox"
+              name="featured"
+              defaultChecked={product?.featured}
+            />
+            Destaque na página inicial
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              name="hidden"
+              defaultChecked={product?.hidden}
+            />
+            Ocultar da vitrine
+          </label>
+        </div>
+      </fieldset>
+
+      <fieldset className="form-block">
+        <legend>Ficha da peça</legend>
+        <p className="field-hint">
+          Blocos que abrem e fecham na página do produto, como modelo, cuidados
+          e garantia. O primeiro aparece aberto. Escreva um item por linha.
+        </p>
+        {sections.map((section, index) => (
+          <div className="section-editor" key={section.id}>
+            <label>
+              Título do bloco {index + 1}
+              <input
+                value={section.title}
+                maxLength={80}
+                onChange={(e) =>
+                  updateSection(section.id, { title: e.target.value })
+                }
+              />
+            </label>
+            <label>
+              Itens do bloco {index + 1}
+              <textarea
+                rows={4}
+                value={section.items}
+                onChange={(e) =>
+                  updateSection(section.id, { items: e.target.value })
+                }
+              />
+            </label>
+            <button
+              type="button"
+              className="text-button"
+              onClick={() =>
+                setSections((current) =>
+                  current.filter((s) => s.id !== section.id),
+                )
+              }
+            >
+              Remover bloco {index + 1}
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="button button-dark"
+          disabled={sections.length >= 10}
+          onClick={() =>
+            setSections((current) => [
+              ...current,
+              { id: newId(), title: '', items: '' },
+            ])
+          }
+        >
+          Adicionar bloco
+        </button>
+        <FieldError errors={errors} field="sections" />
+      </fieldset>
+
+      <fieldset className="form-block">
+        <legend>Controle interno</legend>
+        <label>
+          Link do anúncio no Mercado Livre
+          <span className="field-hint">
+            Opcional, apenas para sua referência. Não aparece no site.
+          </span>
+          <input
+            name="reference"
+            type="url"
+            inputMode="url"
+            defaultValue={product?.reference ?? ''}
+            aria-invalid={!!errors?.reference}
+            aria-describedby={describedBy('reference')}
+          />
+          <FieldError errors={errors} field="reference" />
+        </label>
+      </fieldset>
+
+      <div className="admin-toolbar">
+        <button
+          className="button button-primary"
+          disabled={pending || converting}
+        >
+          {pending ? 'Salvando…' : 'Salvar peça'}
+        </button>
+        <Link className="text-button" href="/admin/produtos">
+          Cancelar
+        </Link>
+      </div>
+    </form>
+  );
+}
