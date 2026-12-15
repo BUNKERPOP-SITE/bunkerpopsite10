@@ -1,0 +1,124 @@
+import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
+import { rawItem } from '../fixtures/item';
+const mocks = vi.hoisted(() => ({
+  connection: vi.fn(),
+  save: vi.fn(),
+  markRefreshPending: vi.fn(),
+  error: vi.fn(),
+  clearError: vi.fn(),
+  read: vi.fn(),
+  replace: vi.fn(),
+  exchange: vi.fn(),
+}));
+vi.mock('@/lib/db/integration.repository', () => ({
+  integrationRepository: {
+    ...mocks,
+    withLease: (run: (owner: string) => Promise<unknown>) => run('test-owner'),
+  },
+}));
+vi.mock('@/lib/db/catalog.repository', () => ({
+  catalogRepository: { replace: mocks.replace },
+}));
+vi.mock('@/lib/mercadolivre/client', async (original) => ({
+  ...(await original<typeof import('@/lib/mercadolivre/client')>()),
+  readResource: mocks.read,
+  exchangeToken: mocks.exchange,
+}));
+import { syncCatalog } from '@/lib/mercadolivre/service';
+import { seal, unseal } from '@/lib/security/crypto';
+import { IntegrationError } from '@/lib/mercadolivre/client';
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.stubEnv('CATALOG_MODE', 'live');
+  vi.stubEnv('TOKEN_ENCRYPTION_KEY', Buffer.alloc(32, 3).toString('base64'));
+  mocks.connection.mockResolvedValue({
+    seller_id: '10',
+    encrypted_tokens: seal(
+      JSON.stringify({
+        access_token: 'test-access',
+        refresh_token: 'test-refresh',
+        expires_in: 21600,
+        user_id: 10,
+      }),
+    ),
+    expires_at: new Date(Date.now() + 3600000),
+    requires_reauth: false,
+  });
+});
+afterEach(() => vi.unstubAllEnvs());
+describe('atomic catalog synchronization', () => {
+  it('publishes a complete snapshot using the current bulk contract', async () => {
+    mocks.read
+      .mockResolvedValueOnce({ results: ['MLB123'], scroll_id: 'cursor' })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce([
+        { status_code: 200, id: 'MLB123', body: rawItem },
+      ])
+      .mockResolvedValueOnce({ plain_text: 'Descrição' });
+    expect((await syncCatalog()).count).toBe(1);
+    expect(mocks.read.mock.calls[2][0]).toBe('/items/bulk?ids=MLB123');
+    expect(mocks.replace.mock.calls[0][0].products[0].id).toBe('MLB123');
+  });
+  it('preserves the previous catalog on partial bulk failures', async () => {
+    mocks.read
+      .mockResolvedValueOnce({ results: ['MLB123'], scroll_id: 'cursor' })
+      .mockResolvedValueOnce({ results: [] })
+      .mockResolvedValueOnce([{ status_code: 403, id: 'MLB123', body: {} }]);
+    await expect(syncCatalog()).rejects.toThrow('incomplete_batch');
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+  it('removes formerly active listings when the complete scan is empty', async () => {
+    mocks.read.mockResolvedValueOnce({ results: [] });
+    await syncCatalog();
+    expect(mocks.replace.mock.calls[0][0].products).toEqual([]);
+  });
+  it('rejects repeated cursors/results without publishing partial data', async () => {
+    mocks.read.mockResolvedValue({ results: ['MLB123'], scroll_id: 'cursor' });
+    await expect(syncCatalog()).rejects.toThrow('incomplete_scan');
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+  it('durably marks refresh before exchanging and persists the replacement', async () => {
+    const connection = await mocks.connection();
+    mocks.connection.mockResolvedValue({
+      ...connection,
+      expires_at: new Date(0),
+    });
+    mocks.exchange.mockResolvedValue({
+      access_token: 'renewed-test',
+      refresh_token: 'renewed-refresh',
+      expires_in: 21600,
+      user_id: 10,
+    });
+    mocks.read.mockResolvedValueOnce({ results: [] });
+    await syncCatalog();
+    expect(mocks.markRefreshPending.mock.invocationCallOrder[0]).toBeLessThan(
+      mocks.exchange.mock.invocationCallOrder[0],
+    );
+    expect(JSON.parse(unseal(mocks.save.mock.calls[0][1])).refresh_token).toBe(
+      'renewed-refresh',
+    );
+  });
+  it('does not publish or reuse a token after uncertain refresh', async () => {
+    const connection = await mocks.connection();
+    mocks.connection.mockResolvedValue({
+      ...connection,
+      expires_at: new Date(0),
+    });
+    mocks.exchange.mockRejectedValue(
+      new IntegrationError('token_exchange_uncertain'),
+    );
+    await expect(syncCatalog()).rejects.toThrow('token_exchange_uncertain');
+    expect(mocks.save).not.toHaveBeenCalled();
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
+  });
+  it('requires explicit authorization after a prior interrupted refresh', async () => {
+    const connection = await mocks.connection();
+    mocks.connection.mockResolvedValue({
+      ...connection,
+      requires_reauth: true,
+    });
+    await expect(syncCatalog()).rejects.toThrow('authorization_required');
+    expect(mocks.exchange).not.toHaveBeenCalled();
+  });
+});
