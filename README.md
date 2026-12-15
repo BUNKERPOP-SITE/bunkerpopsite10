@@ -44,7 +44,15 @@ Use `CATALOG_MODE=manual` para mostrar apenas os produtos de `src/lib/catalog/co
 
 Cada peça recebe `name`, um `slug` estável e único, a data de cadastro `createdAt` (AAAA-MM-DD) e uma lista `photos` com os nomes dos arquivos de `public/colecao/<slug>/`. A primeira foto é a capa. Use apenas fotos autorizadas para publicação. O repositório e os arquivos dessa pasta são públicos.
 
-Os campos opcionais são `description`, `price` em reais, `featured`, `categories` com os identificadores de categoria e `variants` com objetos contendo `size` e/ou `color`. Registre apenas combinações confirmadas. A vitrine omite dados ausentes. Execute `npm test` para conferir os registros e as fotos antes da publicação.
+Os campos opcionais são `description`, `price` em reais, `featured`, `categories` com os identificadores de categoria e `variants` com objetos contendo `size` e/ou `color`. Registre apenas combinações confirmadas. A vitrine omite dados ausentes.
+
+Também são opcionais:
+
+- `photoAlts`: uma descrição para cada foto, na mesma ordem de `photos`, usada como texto alternativo. Se informada, precisa ter a mesma quantidade de itens de `photos`.
+- `sections`: blocos da ficha na página do produto, cada um com `title` e uma lista `items` não vazia. O primeiro bloco aparece aberto. Um bloco com um único item é exibido como parágrafo.
+- `reference`: link HTTPS do anúncio original no Mercado Livre (`mercadolivre.com.br`), apenas para controle interno. Ele é validado, mas nunca aparece no site.
+
+Execute `npm test` para conferir os registros e as fotos antes da publicação.
 
 ## Ativar a sincronização do Mercado Livre
 

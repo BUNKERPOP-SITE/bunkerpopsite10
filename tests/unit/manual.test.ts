@@ -133,9 +133,10 @@ describe('Coleção manual', () => {
         sections: [
           {
             title: 'Cuidados',
-            items: ['Lave pelo avesso.', 'Seque à sombra.'],
+            items: ['Lave pelo avesso.', 'Seque à sombra.', 'Seque à sombra.'],
           },
           { title: 'Garantia do vendedor', items: ['90 dias.'] },
+          { title: 'Cuidados', items: ['Não use alvejante.'] },
         ],
         reference:
           'https://www.mercadolivre.com.br/camiseta-teste/up/MLBU1234567890',
@@ -158,8 +159,10 @@ describe('Coleção manual', () => {
         await ProductPage({ params: Promise.resolve({ slug: shirt.slug }) }),
       );
       expect(html).toContain('Frente da camiseta preta');
-      expect(html).toContain('<summary>Cuidados</summary>');
-      expect(html).toContain('<li>Seque à sombra.</li>');
+      // Títulos e itens repetidos continuam aparecendo todas as vezes.
+      expect(html.match(/<summary>Cuidados<\/summary>/g)).toHaveLength(2);
+      expect(html.match(/<li>Seque à sombra.<\/li>/g)).toHaveLength(2);
+      expect(html).toContain('<p>Não use alvejante.</p>');
       expect(html).toContain('<p>90 dias.</p>');
       expect(html).not.toMatch(/MLBU1234567890|Mercado Livre/i);
     } finally {
