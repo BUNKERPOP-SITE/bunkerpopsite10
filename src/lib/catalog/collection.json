@@ -1,0 +1,46 @@
+[
+  {
+    "slug": "camiseta-fab-embraer-emb-312-tucano",
+    "name": "Camiseta FAB Embraer EMB-312 Tucano – Força Aérea Brasileira",
+    "createdAt": "2026-12-15",
+    "categories": ["militares"],
+    "featured": true,
+    "variants": [{ "color": "Preto" }],
+    "photos": [
+      "tucano-frente-e-costas.png",
+      "tucano-modelo-feminino.png",
+      "tucano-modelo-masculino.png"
+    ],
+    "photoAlts": [
+      "Camiseta preta da FAB com o Tucano estampado no peito, vista de frente e de costas. Estampa de aproximadamente 35 × 30 cm.",
+      "Mulher com a camiseta unissex do Tucano. A montagem mostra a estampa frontal e as costas lisas.",
+      "Homem com a camiseta preta e a estampa vintage do EMB-312 Tucano em verde, amarelo e branco."
+    ],
+    "description": "O EMB-312 Tucano (T-27), desenvolvido pela Embraer e utilizado pela Força Aérea Brasileira, é o destaque desta camiseta unissex. A arte vintage combina as cores da aviação militar brasileira com letras claras que contrastam com o fundo preto.",
+    "sections": [
+      {
+        "title": "Modelo e estampa",
+        "items": [
+          "Camiseta preta unissex com estampa centralizada na frente, na altura do peito.",
+          "Impressão DTF de aproximadamente 35 cm de largura por 30 cm de altura.",
+          "As proporções da estampa podem variar conforme o tamanho da camiseta. As cores podem aparecer diferentes conforme a configuração da tela."
+        ]
+      },
+      {
+        "title": "Cuidados com a camiseta",
+        "items": [
+          "Lave de preferência pelo avesso.",
+          "Não use alvejante.",
+          "Evite lavar com água muito quente.",
+          "Não passe o ferro diretamente sobre a estampa.",
+          "Seque de preferência à sombra."
+        ]
+      },
+      {
+        "title": "Garantia do vendedor",
+        "items": ["90 dias."]
+      }
+    ],
+    "reference": "https://www.mercadolivre.com.br/camiseta-fab-embraer-emb312-tucano-forca-aerea-brasileira/up/MLBU4794113379"
+  }
+]

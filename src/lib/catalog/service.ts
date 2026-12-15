@@ -1,19 +1,22 @@
 import 'server-only';
 import { cache } from 'react';
 import { demoProducts } from './demo';
+import { isManual, manualProducts } from './manual';
 import type { Catalog } from './model';
 import { isLive } from '../site';
 import { catalogRepository } from '../db/catalog.repository';
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
-  if (!isLive())
+  if (!isLive()) {
+    const manual = isManual();
     return {
-      products: demoProducts,
-      mode: 'demo',
+      products: manual ? manualProducts : demoProducts,
+      mode: manual ? 'manual' : 'demo',
       syncedAt: null,
       stale: false,
       unavailable: false,
     };
+  }
   try {
     const snapshot = await catalogRepository.read();
     return {

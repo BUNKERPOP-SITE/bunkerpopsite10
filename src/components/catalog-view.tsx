@@ -27,6 +27,7 @@ export function CatalogView({
   );
   const sizes = [...new Set(allVariants.flatMap((p) => p.sizes))].sort();
   const colors = [...new Set(allVariants.flatMap((p) => p.colors))].sort();
+  const hasPrices = allVariants.some((p) => p.price !== null);
   const base = category ? `/camisetas/${category}` : '/catalogo';
   const paginationLink = (page: number) => {
     const query = new URLSearchParams();
@@ -110,39 +111,45 @@ export function CatalogView({
               <select name="sort" defaultValue={filters.sort ?? ''}>
                 <option value="">Escolhas do bunker</option>
                 <option value="newest">Mais recentes</option>
-                <option value="price-asc">Menor preço</option>
-                <option value="price-desc">Maior preço</option>
+                {hasPrices && (
+                  <>
+                    <option value="price-asc">Menor preço</option>
+                    <option value="price-desc">Maior preço</option>
+                  </>
+                )}
               </select>
             </label>
-            <fieldset>
-              <legend>Faixa de preço (R$)</legend>
-              <div className="price-inputs">
-                <label>
-                  <span className="sr-only">Preço mínimo</span>
-                  <input
-                    aria-label="Preço mínimo"
-                    name="min"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    defaultValue={filters.min}
-                    placeholder="De"
-                  />
-                </label>
-                <label>
-                  <span className="sr-only">Preço máximo</span>
-                  <input
-                    aria-label="Preço máximo"
-                    name="max"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    defaultValue={filters.max}
-                    placeholder="Até"
-                  />
-                </label>
-              </div>
-            </fieldset>
+            {hasPrices && (
+              <fieldset>
+                <legend>Faixa de preço (R$)</legend>
+                <div className="price-inputs">
+                  <label>
+                    <span className="sr-only">Preço mínimo</span>
+                    <input
+                      aria-label="Preço mínimo"
+                      name="min"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      defaultValue={filters.min}
+                      placeholder="De"
+                    />
+                  </label>
+                  <label>
+                    <span className="sr-only">Preço máximo</span>
+                    <input
+                      aria-label="Preço máximo"
+                      name="max"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      defaultValue={filters.max}
+                      placeholder="Até"
+                    />
+                  </label>
+                </div>
+              </fieldset>
+            )}
             {sizes.length > 0 && (
               <label>
                 Tamanho
@@ -172,13 +179,15 @@ export function CatalogView({
               Limpar filtros
             </Link>
           </form>
-          <p className="filter-note">
-            Tamanhos e cores correspondem às variações{' '}
-            {catalog.mode === 'demo'
-              ? 'ilustrativas'
-              : 'disponíveis na última sincronização'}
-            .
-          </p>
+          {catalog.mode !== 'manual' && (
+            <p className="filter-note">
+              Tamanhos e cores correspondem às variações{' '}
+              {catalog.mode === 'demo'
+                ? 'ilustrativas'
+                : 'disponíveis na última sincronização'}
+              .
+            </p>
+          )}
         </aside>
         <section aria-label="Resultados do catálogo">
           <div className="results-heading">
