@@ -2,13 +2,19 @@
 
 ## Custos e pré-requisitos
 
-Consulta inicial: 15/12/2026. [Vercel Pro](https://vercel.com/pricing) anuncia US$ 20/mês antes de impostos, com uso adicional conforme consumo. O [Hobby](https://vercel.com/docs/limits/fair-use-guidelines) é restrito a uso pessoal não comercial. A vitrine comercial deve usar plano compatível. Somar domínio e PostgreSQL ao orçamento: confirmar preços e permissão comercial do fornecedor escolhido. Não há fornecedor de banco contratado nem custo total fechado; configurar alertas de gastos.
+Os [termos do plano Hobby](https://vercel.com/legal/terms) restringem o uso a fins pessoais ou não comerciais. Para a vitrine comercial, escolher hospedagem que permita esse uso e a frequência de sincronização necessária. Conferir [preços da Vercel](https://vercel.com/pricing), domínio e PostgreSQL antes de contratar.
 
-Node.js 22 ou 24, PostgreSQL com TLS em produção, credenciais do aplicativo Mercado Livre e domínio real. Criar ambientes com bancos, aplicativos/tokens e segredos independentes. Preview não deve receber credenciais nem banco de produção; usar demo e SITE_INDEXABLE=false.
+## Demonstração e Preview
 
-## Procedimento
+Manter `CATALOG_MODE=demo` ou omitir a variável. A demonstração usa produtos locais, sem banco, credenciais do vendedor ou agendamento. Em Preview, usar `SITE_INDEXABLE=false` e manter os segredos de produção fora desse ambiente.
 
-1. Criar repositório Git para esta pasta e enviar os arquivos revisados. A implementação local não executou `git init`, commit ou push.
+O arquivo `vercel.ts` só registra a sincronização quando o build recebe `VERCEL_ENV=production` e `CATALOG_MODE=live`. Após mudar o modo, gerar um novo deploy. O [limite de uma execução diária no Hobby](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) impede o agendamento de 30 minutos. Uma atualização diária deixaria os preços ocultos durante a maior parte do dia.
+
+## Catálogo real em produção
+
+Usar Node.js 22 ou 24, PostgreSQL com TLS, credenciais do aplicativo Mercado Livre e domínio real. Criar ambientes com bancos, aplicativos e segredos independentes.
+
+1. Conferir a branch de produção no projeto da Vercel. O desenvolvimento ocorre em `develop`. Um deploy de Preview não atualiza o domínio de produção automaticamente.
 2. Importar na Vercel com preset Next.js, raiz nesta pasta, instalação `npm ci` e build `npm run build`.
 3. Cadastrar variáveis em Development, Preview e Production separadamente conforme `.env.example`.
 4. Criar banco e aplicar `migrations/001_initial.sql`. Localmente, `npm run db:migrate` usa `.env.local`; no CI com variáveis já injetadas, `node scripts/migrate.mjs`.
@@ -16,7 +22,7 @@ Node.js 22 ou 24, PostgreSQL com TLS em produção, credenciais do aplicativo Me
 6. Configurar ML_REDIRECT_URI idêntico ao cadastro na aplicação, habilitar PKCE e informar ML_SELLER_ID.
 7. Configurar senha administrativa aleatória de ao menos 20 caracteres, SESSION_SECRET de ao menos 32, CRON_SECRET de ao menos 32 e TOKEN_ENCRYPTION_KEY com 32 bytes aleatórios em base64. Gerar/armazenar diretamente em gerenciador de segredos e nas variáveis protegidas.
 8. Publicar, acessar `/admin` por HTTPS, conectar a conta e sincronizar. Verificar anúncios, preço, variações, imagens e permalink reais.
-9. Confirmar execução do cron de `vercel.json`, a cada 30 minutos, com limite de função de 180 segundos e autenticação Bearer CRON_SECRET. A Vercel injeta esse cabeçalho no cron. [Documentação](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
+9. Confirmar a execução de `/api/cron/sync` a cada 30 minutos, com limite de função de 180 segundos e autenticação Bearer CRON_SECRET. A Vercel [injeta esse cabeçalho no cron](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs).
 10. Preencher contato, rede social e identificação do responsável; revisar textos institucionais e direitos das imagens/estampas. Conferir as páginas com dados reais.
 11. Executar os testes e medições em ambiente publicado, configurar domínio/HTTPS e só então ativar SITE_INDEXABLE=true e redeploy para atualizar robots. Enviar sitemap ao Search Console.
 

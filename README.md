@@ -22,7 +22,7 @@ Abra <http://localhost:3000>. Os oito produtos e suas ilustrações são fictíc
 - Metadados, Open Graph, sitemap, robots, canonical e dados estruturados apenas para produtos reais com sincronização recente.
 - Painel `/admin` com senha, conexão OAuth com PKCE, sincronização manual, categorias, destaque e visibilidade.
 - Integração de leitura com tokens criptografados, renovação protegida por bloqueio distribuído e snapshots completos no PostgreSQL.
-- Sincronização agendada a cada 30 minutos na Vercel; após duas horas sem atualização, preço é ocultado e compra direta é desativada.
+- A Vercel agenda a sincronização a cada 30 minutos apenas em produção com catálogo real e plano compatível. Após duas horas sem atualização, a vitrine oculta o preço e desativa a compra direta.
 
 ## Verificar
 
