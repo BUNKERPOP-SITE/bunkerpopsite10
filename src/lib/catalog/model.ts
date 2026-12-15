@@ -38,6 +38,8 @@ export type ManualProduct = Omit<
   'source' | 'price' | 'permalink' | 'available'
 > & {
   source: 'manual';
+  photoAlts?: string[];
+  sections?: { title: string; items: string[] }[];
   price: number | null;
   permalink: null;
   available: false;

@@ -113,8 +113,13 @@ export default async function ProductPage({ params }: Props) {
         <span>/</span>
         <span>{product.name}</span>
       </nav>
-      <div className="product-detail">
-        <Gallery images={product.images} name={product.name} />
+      <div className="product-detail" data-source={product.source}>
+        <Gallery
+          key={product.slug}
+          images={product.images}
+          name={product.name}
+          photoAlts={manual ? product.photoAlts : undefined}
+        />
         <div className="product-info">
           <p className="eyebrow">
             {categories
@@ -164,7 +169,7 @@ export default async function ProductPage({ params }: Props) {
           )}
           {manual ? (
             <p className="purchase-note">
-              Esta coleção está em exposição. As vendas ainda não estão abertas.
+              Peça em exposição. Este site não recebe pedidos.
             </p>
           ) : purchasable ? (
             <a
@@ -201,6 +206,24 @@ export default async function ProductPage({ params }: Props) {
             </p>
           )}
           <ShareButton title={product.name} />
+          {manual && product.sections?.length ? (
+            <div className="product-disclosures">
+              {product.sections.map(({ title, items }, index) => (
+                <details key={title} open={index === 0}>
+                  <summary>{title}</summary>
+                  {items.length === 1 ? (
+                    <p>{items[0]}</p>
+                  ) : (
+                    <ul>
+                      {items.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  )}
+                </details>
+              ))}
+            </div>
+          ) : null}
           {!manual && (
             <div className="product-disclosures">
               <details>

@@ -18,7 +18,7 @@ const pages: Record<
       {
         title: 'Da descoberta à compra',
         text: manual
-          ? 'Aqui você pode conhecer as estampas da coleção. As vendas ainda não estão abertas.'
+          ? 'Aqui você pode conhecer as estampas da coleção. O site não recebe pedidos.'
           : 'Este site é uma vitrine. A escolha das opções e a finalização da compra acontecem no Mercado Livre, nas condições apresentadas em cada anúncio.',
       },
     ],
@@ -47,7 +47,7 @@ const pages: Record<
       ? [
           {
             title: 'Já posso comprar?',
-            text: 'A coleção está em exposição. As vendas ainda não estão abertas.',
+            text: 'O site funciona como vitrine. Você pode explorar as peças e compartilhar os modelos, sem fazer pedidos por aqui.',
           },
           {
             title: 'Onde vejo as cores e os tamanhos?',

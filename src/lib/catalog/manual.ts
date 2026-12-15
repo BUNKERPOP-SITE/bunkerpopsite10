@@ -1,30 +1,43 @@
 import { z } from 'zod';
-import { categories, type ManualProduct } from './model';
+import { categories, safePermalink, type ManualProduct } from './model';
 import collection from './collection.json';
 
 const label = z.string().trim().min(1);
-const entry = z.strictObject({
-  slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
-  name: label,
-  createdAt: z.iso.date(),
-  photos: z
-    .array(z.string().regex(/^[a-z0-9_-]+\.(?:webp|png|jpe?g|avif)$/))
-    .min(1),
-  description: z.string().trim().default(''),
-  price: z.number().positive().optional(),
-  categories: z.array(z.enum(categories.map((c) => c.slug))).default([]),
-  variants: z
-    .array(
-      z
-        .strictObject({
-          size: label.optional(),
-          color: label.optional(),
-        })
-        .refine((v) => v.size || v.color),
-    )
-    .default([]),
-  featured: z.boolean().default(false),
-});
+const entry = z
+  .strictObject({
+    slug: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    name: label,
+    createdAt: z.iso.date(),
+    photos: z
+      .array(z.string().regex(/^[a-z0-9_-]+\.(?:webp|png|jpe?g|avif)$/))
+      .min(1),
+    photoAlts: z.array(label).optional(),
+    sections: z
+      .array(z.strictObject({ title: label, items: z.array(label).min(1) }))
+      .optional(),
+    reference: z
+      .string()
+      .refine((url) => !!safePermalink(url))
+      .optional(),
+    description: z.string().trim().default(''),
+    price: z.number().positive().optional(),
+    categories: z.array(z.enum(categories.map((c) => c.slug))).default([]),
+    variants: z
+      .array(
+        z
+          .strictObject({
+            size: label.optional(),
+            color: label.optional(),
+          })
+          .refine((v) => v.size || v.color),
+      )
+      .default([]),
+    featured: z.boolean().default(false),
+  })
+  .refine(
+    (item) => !item.photoAlts || item.photoAlts.length === item.photos.length,
+    'Informe uma descrição para cada foto.',
+  );
 
 export function readCollection(input: unknown): ManualProduct[] {
   const items = z
@@ -35,7 +48,14 @@ export function readCollection(input: unknown): ManualProduct[] {
     )
     .parse(input);
   return items.map(({ photos, variants, ...item }) => ({
-    ...item,
+    name: item.name,
+    slug: item.slug,
+    createdAt: item.createdAt,
+    description: item.description,
+    categories: item.categories,
+    featured: item.featured,
+    sections: item.sections,
+    photoAlts: item.photoAlts,
     id: `manual-${item.slug}`,
     source: 'manual',
     images: photos.map((photo) => `/colecao/${item.slug}/${photo}`),

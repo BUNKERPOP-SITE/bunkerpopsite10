@@ -100,6 +100,72 @@ describe('Coleção manual', () => {
     ])
       expect(() => readCollection([{ ...shirt, ...bad }])).toThrow();
   });
+  it('exige uma descrição por foto e aceita referência apenas como link seguro', () => {
+    expect(() =>
+      readCollection([{ ...shirt, photoAlts: ['Só uma descrição'] }]),
+    ).toThrow();
+    expect(() =>
+      readCollection([{ ...shirt, reference: 'javascript:alert(1)' }]),
+    ).toThrow();
+    expect(() =>
+      readCollection([{ ...shirt, sections: [{ title: 'Vazia', items: [] }] }]),
+    ).toThrow();
+    const [product] = readCollection([
+      {
+        ...shirt,
+        photoAlts: ['Frente da camiseta', 'Costas da camiseta'],
+        reference:
+          'https://www.mercadolivre.com.br/camiseta-teste/up/MLBU1234567890',
+      },
+    ]);
+    expect(product.photoAlts).toEqual([
+      'Frente da camiseta',
+      'Costas da camiseta',
+    ]);
+    expect(product).not.toHaveProperty('reference');
+    expect(product.permalink).toBeNull();
+  });
+  it('mostra as seções da ficha e as descrições das fotos sem expor a referência', async () => {
+    const products = readCollection([
+      {
+        ...shirt,
+        photoAlts: ['Frente da camiseta preta', 'Costas lisas'],
+        sections: [
+          {
+            title: 'Cuidados',
+            items: ['Lave pelo avesso.', 'Seque à sombra.'],
+          },
+          { title: 'Garantia do vendedor', items: ['90 dias.'] },
+        ],
+        reference:
+          'https://www.mercadolivre.com.br/camiseta-teste/up/MLBU1234567890',
+      },
+    ]);
+    vi.resetModules();
+    vi.doMock('@/lib/catalog/service', () => ({
+      getCatalog: async () => ({
+        mode: 'manual',
+        products,
+        stale: false,
+        syncedAt: null,
+        unavailable: false,
+      }),
+    }));
+    try {
+      const { default: ProductPage } =
+        await import('@/app/produto/[slug]/page');
+      const html = renderToStaticMarkup(
+        await ProductPage({ params: Promise.resolve({ slug: shirt.slug }) }),
+      );
+      expect(html).toContain('Frente da camiseta preta');
+      expect(html).toContain('<summary>Cuidados</summary>');
+      expect(html).toContain('<li>Seque à sombra.</li>');
+      expect(html).toContain('<p>90 dias.</p>');
+      expect(html).not.toMatch(/MLBU1234567890|Mercado Livre/i);
+    } finally {
+      vi.doUnmock('@/lib/catalog/service');
+    }
+  });
   it('verifica se cada foto cadastrada existe no site', () => {
     for (const product of manualProducts)
       for (const image of product.images)

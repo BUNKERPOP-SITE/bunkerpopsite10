@@ -105,8 +105,8 @@ export function Footer() {
             <>
               <h2>Coleção em exposição.</h2>
               <p>
-                Conheça as estampas da BunkerPOP. As vendas ainda não estão
-                abertas.
+                Veja os detalhes de cada camiseta e compartilhe suas estampas
+                favoritas.
               </p>
             </>
           ) : (
