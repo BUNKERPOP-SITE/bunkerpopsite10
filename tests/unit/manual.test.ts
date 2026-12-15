@@ -82,7 +82,7 @@ describe('Coleção manual na vitrine', () => {
       );
     }
   });
-  it('mostra as seções e as descrições das fotos sem expor a referência', async () => {
+  it('mostra as seções, as descrições das fotos e o botão para o anúncio, sem compra no site', async () => {
     const { product: html } = await renderPages([
       toManualProduct(
         record({
@@ -116,7 +116,14 @@ describe('Coleção manual na vitrine', () => {
     expect(html.match(/<li>Seque à sombra.<\/li>/g)).toHaveLength(2);
     expect(html).toContain('<p>Não use alvejante.</p>');
     expect(html).toContain('<p>90 dias.</p>');
-    expect(html).not.toMatch(/MLBU1234567890|Mercado Livre/i);
+    const button = html.match(/<a[^>]*>Ver no Mercado Livre/)?.[0] ?? '';
+    expect(button).toContain(
+      'href="https://www.mercadolivre.com.br/camiseta-teste/up/MLBU1234567890"',
+    );
+    expect(button).toContain('target="_blank"');
+    expect(button).toContain('rel="noopener noreferrer"');
+    expect(html).toContain('Este site não recebe pedidos.');
+    expect(html).not.toMatch(/Comprar|application\/ld\+json/i);
   });
 });
 
@@ -143,6 +150,17 @@ describe('Regras da coleção manual', () => {
     });
     expect(product).not.toHaveProperty('reference');
     expect(isPurchasable(product, false)).toBe(false);
+    const listing = toManualProduct(
+      record({
+        reference:
+          'https://produto.mercadolivre.com.br/MLB-123-camiseta-teste-_JM',
+      }),
+    );
+    expect(listing.permalink).toBe(
+      'https://produto.mercadolivre.com.br/MLB-123-camiseta-teste-_JM',
+    );
+    // O link só leva ao anúncio: a peça continua sem compra no site.
+    expect(isPurchasable(listing, false)).toBe(false);
   });
   it('filtra pelas combinações informadas e mantém peças sem preço no fim das ordenações', () => {
     const items = [

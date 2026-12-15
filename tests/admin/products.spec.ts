@@ -56,8 +56,9 @@ test('protege o cadastro, valida o formulário e publica o valor sem compra', as
   await expect(page.locator('.product-price')).toHaveText(/R\$\s79,90/);
   await expect(page.getByText('Este site não recebe pedidos.')).toBeVisible();
   await expect(
-    page.getByRole('link', { name: /Comprar|Mercado Livre/ }),
-  ).toHaveCount(0);
+    page.getByRole('link', { name: 'Ver no Mercado Livre' }),
+  ).toHaveAttribute('href', /MLBU4794113379/);
+  await expect(page.getByRole('link', { name: /Comprar/ })).toHaveCount(0);
 
   await page.goto(tucano);
   await page.getByLabel(/^Valor/).fill('');
