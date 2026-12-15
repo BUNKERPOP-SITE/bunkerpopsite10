@@ -6,7 +6,9 @@ Os [termos do plano Hobby](https://vercel.com/legal/terms) restringem o uso a fi
 
 ## Demonstração e Preview
 
-Manter `CATALOG_MODE=demo` ou omitir a variável. A demonstração usa produtos locais, sem banco, credenciais do vendedor ou agendamento. Em Preview, usar `SITE_INDEXABLE=false` e manter os segredos de produção fora desse ambiente.
+Definir `CATALOG_MODE=demo` para exibir a demonstração independentemente da coleção cadastrada. Em Preview, usar `SITE_INDEXABLE=false` e manter os segredos de produção fora desse ambiente.
+
+Para a [coleção manual](../README.md#exibir-a-coleção-sem-vendas), definir `CATALOG_MODE=manual` e `SITE_URL` com a origem HTTPS do site. Sem `CATALOG_MODE`, a coleção manual aparece quando há produtos cadastrados. Se estiver vazia, aparece a demonstração. Ambos os modos funcionam sem banco, credenciais do vendedor ou agendamento.
 
 O arquivo `vercel.ts` só registra a sincronização quando o build recebe `VERCEL_ENV=production` e `CATALOG_MODE=live`. Após mudar o modo, gerar um novo deploy. O [limite de uma execução diária no Hobby](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) impede o agendamento de 30 minutos. Uma atualização diária deixaria os preços ocultos durante a maior parte do dia.
 
@@ -32,7 +34,7 @@ O projeto usa cron HTTP, compatível com a configuração atual da Vercel. A doc
 
 | Variável             | Finalidade              | Produção              |
 | -------------------- | ----------------------- | --------------------- |
-| CATALOG_MODE         | demo ou live            | live                  |
+| CATALOG_MODE         | demo, manual ou live    | manual ou live        |
 | SITE_URL             | origem canônica         | por ambiente          |
 | SITE_INDEXABLE       | libera indexação        | true após validação   |
 | CONTACT_EMAIL        | canal confirmado        | opcional, público     |

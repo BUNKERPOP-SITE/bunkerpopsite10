@@ -8,6 +8,7 @@ afterEach(() => {
 it.each([
   ['production', undefined],
   ['production', 'demo'],
+  ['production', 'manual'],
   ['preview', 'live'],
   ['development', 'live'],
   [undefined, 'live'],

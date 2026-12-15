@@ -38,9 +38,17 @@ npm run format:check
 
 O Playwright inicia e encerra seu próprio servidor de produção na porta 3000. Feche outro servidor nessa porta antes de executar. Integração PostgreSQL: consulte [TESTING](docs/TESTING.md).
 
-## Ativar o catálogo real
+## Exibir a coleção sem vendas
 
-Configure as variáveis de `.env.example`, aplique `npm run db:migrate`, use `CATALOG_MODE=live` e conecte a conta em `/admin`. Depois execute a sincronização. O modo real nunca usa produtos fictícios como fallback. Não envie senhas ou tokens por chat.
+Use `CATALOG_MODE=manual` para mostrar apenas os produtos de `src/lib/catalog/collection.json`. Sem a variável, a primeira peça cadastrada substitui a demonstração. O valor explícito `demo` continua exibindo os conceitos. No modo manual, o site não exige banco, não sincroniza, não exibe links de compra e mantém a indexação desativada.
+
+Cada peça recebe `name`, um `slug` estável e único, a data de cadastro `createdAt` (AAAA-MM-DD) e uma lista `photos` com os nomes dos arquivos de `public/colecao/<slug>/`. A primeira foto é a capa. Use apenas fotos autorizadas para publicação. O repositório e os arquivos dessa pasta são públicos.
+
+Os campos opcionais são `description`, `price` em reais, `featured`, `categories` com os identificadores de categoria e `variants` com objetos contendo `size` e/ou `color`. Registre apenas combinações confirmadas. A vitrine omite dados ausentes. Execute `npm test` para conferir os registros e as fotos antes da publicação.
+
+## Ativar a sincronização do Mercado Livre
+
+Configure as variáveis de `.env.example`, aplique `npm run db:migrate`, use `CATALOG_MODE=live` e conecte a conta em `/admin`. Depois execute a sincronização. O modo live exibe somente os anúncios sincronizados. Os arquivos da coleção manual permanecem no repositório, sem envio para o Mercado Livre. Não envie senhas ou tokens por chat.
 
 Sem credenciais do vendedor, o fluxo OAuth e as chamadas reais ainda precisam de validação com a conta. O MVP suporta uma conta e até 200 anúncios por sincronização completa, com orçamento de execução de 110 segundos. Catálogos maiores precisam de sincronização incremental antes de ampliar o limite.
 

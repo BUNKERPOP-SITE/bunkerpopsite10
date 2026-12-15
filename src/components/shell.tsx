@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight, Search, ShieldCheck } from 'lucide-react';
 import { Brand } from './brand';
 import { getCatalog } from '@/lib/catalog/service';
+import { isManual } from '@/lib/catalog/manual';
 
 export async function Header() {
   const catalog = await getCatalog();
@@ -10,7 +11,13 @@ export async function Header() {
       <div className="topbar" role="region" aria-label="Informações de compra">
         <span>UNIVERSO GEEK. ESPÍRITO LIVRE.</span>
         <span>
-          <ShieldCheck size={13} /> Compras finalizadas no Mercado Livre
+          {catalog.mode === 'manual' ? (
+            'COLEÇÃO BUNKERPOP'
+          ) : (
+            <>
+              <ShieldCheck size={13} /> Compras finalizadas no Mercado Livre
+            </>
+          )}
         </span>
       </div>
       <header className="header container">
@@ -94,11 +101,23 @@ export function Footer() {
           )}
         </div>
         <div>
-          <h2>Compra no seu ritmo.</h2>
-          <p>
-            Explore aqui. Confira as condições e finalize sua compra no anúncio
-            oficial do Mercado Livre.
-          </p>
+          {isManual() ? (
+            <>
+              <h2>Coleção em exposição.</h2>
+              <p>
+                Conheça as estampas da BunkerPOP. As vendas ainda não estão
+                abertas.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2>Compra no seu ritmo.</h2>
+              <p>
+                Explore aqui. Confira as condições e finalize sua compra no
+                anúncio oficial do Mercado Livre.
+              </p>
+            </>
+          )}
           {email && <a href={`mailto:${email}`}>{email}</a>}
         </div>
       </div>

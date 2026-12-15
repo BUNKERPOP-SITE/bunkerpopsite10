@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { isManual } from '@/lib/catalog/manual';
+const manual = isManual();
 const pages: Record<
   string,
   { title: string; intro: string; sections: { title: string; text: string }[] }
@@ -15,7 +17,9 @@ const pages: Record<
       },
       {
         title: 'Da descoberta à compra',
-        text: 'Este site é uma vitrine. A escolha das opções e a finalização da compra acontecem no Mercado Livre, nas condições apresentadas em cada anúncio.',
+        text: manual
+          ? 'Aqui você pode conhecer as estampas da coleção. As vendas ainda não estão abertas.'
+          : 'Este site é uma vitrine. A escolha das opções e a finalização da compra acontecem no Mercado Livre, nas condições apresentadas em cada anúncio.',
       },
     ],
   },
@@ -26,7 +30,9 @@ const pages: Record<
     sections: [
       {
         title: 'Sobre produtos',
-        text: 'Para medidas, materiais e disponibilidade, utilize o campo de perguntas do anúncio oficial no Mercado Livre.',
+        text: manual
+          ? 'Consulte as fotos e os detalhes cadastrados na página de cada camiseta.'
+          : 'Para medidas, materiais e disponibilidade, utilize o campo de perguntas do anúncio oficial no Mercado Livre.',
       },
       {
         title: 'Sobre uma compra',
@@ -37,32 +43,43 @@ const pages: Record<
   'perguntas-frequentes': {
     title: 'Antes da próxima missão.',
     intro: 'Respostas rápidas para explorar a BunkerPOP.',
-    sections: [
-      {
-        title: 'Como faço uma compra?',
-        text: 'Escolha um produto real e clique em “Comprar no Mercado Livre”. Você será direcionado ao anúncio para escolher as opções e finalizar a compra.',
-      },
-      {
-        title: 'O site recebe pagamentos?',
-        text: 'Não. Pagamento, frete e finalização acontecem no Mercado Livre.',
-      },
-      {
-        title: 'O preço é sempre o mesmo do anúncio?',
-        text: 'A vitrine apresenta dados da última sincronização. Preço e disponibilidade podem mudar; confirme as condições no anúncio antes de comprar.',
-      },
-      {
-        title: 'Como escolho o tamanho?',
-        text: 'Consulte a tabela de medidas e selecione as opções disponíveis no anúncio. Não presumimos equivalência entre modelos.',
-      },
-      {
-        title: 'O que significa modo demonstração?',
-        text: 'São produtos fictícios para apresentar a experiência do site. Imagens, preços e variações são ilustrativos, e a compra fica desativada.',
-      },
-      {
-        title: 'Como funcionam trocas e devoluções?',
-        text: 'Consulte as condições da sua compra e os canais de atendimento no Mercado Livre.',
-      },
-    ],
+    sections: manual
+      ? [
+          {
+            title: 'Já posso comprar?',
+            text: 'A coleção está em exposição. As vendas ainda não estão abertas.',
+          },
+          {
+            title: 'Onde vejo as cores e os tamanhos?',
+            text: 'Abra a página da camiseta para ver as fotos e as opções informadas pela BunkerPOP. A vitrine não informa estoque.',
+          },
+        ]
+      : [
+          {
+            title: 'Como faço uma compra?',
+            text: 'Escolha um produto real e clique em “Comprar no Mercado Livre”. Você será direcionado ao anúncio para escolher as opções e finalizar a compra.',
+          },
+          {
+            title: 'O site recebe pagamentos?',
+            text: 'Não. Pagamento, frete e finalização acontecem no Mercado Livre.',
+          },
+          {
+            title: 'O preço é sempre o mesmo do anúncio?',
+            text: 'A vitrine apresenta dados da última sincronização. Preço e disponibilidade podem mudar; confirme as condições no anúncio antes de comprar.',
+          },
+          {
+            title: 'Como escolho o tamanho?',
+            text: 'Consulte a tabela de medidas e selecione as opções disponíveis no anúncio. Não presumimos equivalência entre modelos.',
+          },
+          {
+            title: 'O que significa modo demonstração?',
+            text: 'São produtos fictícios para apresentar a experiência do site. Imagens, preços e variações são ilustrativos, e a compra fica desativada.',
+          },
+          {
+            title: 'Como funcionam trocas e devoluções?',
+            text: 'Consulte as condições da sua compra e os canais de atendimento no Mercado Livre.',
+          },
+        ],
   },
   privacidade: {
     title: 'Sua privacidade importa.',
@@ -93,11 +110,13 @@ const pages: Record<
     sections: [
       {
         title: 'Finalidade do site',
-        text: 'A BunkerPOP apresenta produtos e direciona visitantes para anúncios oficiais no Mercado Livre. Não há carrinho, checkout ou processamento de pagamentos neste site.',
+        text: 'A BunkerPOP apresenta produtos e, quando disponíveis, links para anúncios oficiais no Mercado Livre. Não há carrinho, checkout ou processamento de pagamentos neste site.',
       },
       {
         title: 'Informações dos produtos',
-        text: 'Preços e disponibilidade refletem a última sincronização bem-sucedida e podem mudar. As condições válidas para uma compra são aquelas apresentadas no anúncio no momento da contratação.',
+        text: manual
+          ? 'A BunkerPOP cadastra as informações desta coleção manualmente. A exibição de uma peça não indica disponibilidade em estoque.'
+          : 'Preços e disponibilidade refletem a última sincronização bem-sucedida e podem mudar. As condições válidas para uma compra são aquelas apresentadas no anúncio no momento da contratação.',
       },
       {
         title: 'Demonstração',

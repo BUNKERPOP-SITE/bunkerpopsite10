@@ -42,13 +42,15 @@ export default async function AdminPage({
         <div>
           <dt>Integração</dt>
           <dd>
-            {catalog.mode === 'demo'
-              ? 'Modo demonstração'
-              : connection
-                ? connection.requires_reauth
-                  ? 'Reconexão necessária'
-                  : `Vendedor ${connection.seller_id}`
-                : 'Conta não conectada'}
+            {catalog.mode === 'manual'
+              ? 'Catálogo manual'
+              : catalog.mode === 'demo'
+                ? 'Modo demonstração'
+                : connection
+                  ? connection.requires_reauth
+                    ? 'Reconexão necessária'
+                    : `Vendedor ${connection.seller_id}`
+                  : 'Conta não conectada'}
           </dd>
         </div>
         <div>
@@ -105,7 +107,9 @@ export default async function AdminPage({
                   <span className="muted">{p.id}</span>
                 </td>
                 <td>
-                  {p.source === 'demo' ? (
+                  {p.source === 'manual' ? (
+                    'Cadastro manual — somente leitura'
+                  ) : p.source === 'demo' ? (
                     'Produto demonstrativo — somente leitura'
                   ) : (
                     <form className="curation-form" action={curate}>

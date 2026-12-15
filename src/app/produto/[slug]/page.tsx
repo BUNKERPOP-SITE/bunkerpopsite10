@@ -40,6 +40,7 @@ export async function generateMetadata({ params }: Props) {
 export default async function ProductPage({ params }: Props) {
   const { catalog, product } = await findProduct((await params).slug);
   const purchasable = isPurchasable(product, catalog.stale);
+  const manual = product.source === 'manual';
   const related = catalog.products
     .filter(
       (p) =>
@@ -89,7 +90,7 @@ export default async function ProductPage({ params }: Props) {
   };
   return (
     <div className="container product-page">
-      {product.source !== 'demo' && !catalog.stale && (
+      {product.source === 'mercadolivre' && !catalog.stale && (
         <>
           <script
             type="application/ld+json"
@@ -122,15 +123,23 @@ export default async function ProductPage({ params }: Props) {
               .join(' / ') || 'COLEÇÃO BUNKERPOP'}
           </p>
           <h1>{product.name}</h1>
-          <p className="product-price">
-            {catalog.stale ? 'Consulte no anúncio' : formatPrice(product.price)}
-          </p>
-          <p className="muted">
-            {product.source === 'demo'
-              ? 'Preço ilustrativo · Produto demonstrativo'
-              : 'Preço da última sincronização. Confirme as condições no anúncio.'}
-          </p>
-          <p className="product-description">{product.description}</p>
+          {product.price !== null && (
+            <p className="product-price">
+              {catalog.stale
+                ? 'Consulte no anúncio'
+                : formatPrice(product.price)}
+            </p>
+          )}
+          {!manual && (
+            <p className="muted">
+              {product.source === 'demo'
+                ? 'Preço ilustrativo · Produto demonstrativo'
+                : 'Preço da última sincronização. Confirme as condições no anúncio.'}
+            </p>
+          )}
+          {product.description && (
+            <p className="product-description">{product.description}</p>
+          )}
           {product.sizes.length > 0 && (
             <div className="variant-group">
               <h2>
@@ -153,7 +162,11 @@ export default async function ProductPage({ params }: Props) {
               <p>{product.colors.join(' · ')}</p>
             </div>
           )}
-          {purchasable ? (
+          {manual ? (
+            <p className="purchase-note">
+              Esta coleção está em exposição. As vendas ainda não estão abertas.
+            </p>
+          ) : purchasable ? (
             <a
               className="button button-primary purchase-button"
               href={safePermalink(product.permalink)!}
@@ -181,37 +194,41 @@ export default async function ProductPage({ params }: Props) {
               Consultar anúncio no Mercado Livre <ExternalLink size={16} />
             </a>
           )}
-          <p className="purchase-note">
-            <ShieldCheck size={18} /> Tamanho, cor, frete, pagamento e entrega
-            são confirmados no Mercado Livre.
-          </p>
+          {!manual && (
+            <p className="purchase-note">
+              <ShieldCheck size={18} /> Tamanho, cor, frete, pagamento e entrega
+              são confirmados no Mercado Livre.
+            </p>
+          )}
           <ShareButton title={product.name} />
-          <div className="product-disclosures">
-            <details>
-              <summary>Como comprar</summary>
-              <p>
-                Abra o anúncio oficial, selecione as opções disponíveis e
-                conclua a compra no Mercado Livre. A BunkerPOP não recebe
-                pagamentos neste site.
-              </p>
-            </details>
-            <details>
-              <summary>Medidas, tecido e estampa</summary>
-              <p>
-                Consulte as especificações e a tabela de medidas no anúncio. Não
-                exibimos características que não tenham sido confirmadas.
-              </p>
-            </details>
-            {catalog.syncedAt && (
-              <p className="muted">
-                Última sincronização:{' '}
-                {new Date(catalog.syncedAt).toLocaleString('pt-BR', {
-                  timeZone: 'America/Sao_Paulo',
-                })}{' '}
-                (Brasília).
-              </p>
-            )}
-          </div>
+          {!manual && (
+            <div className="product-disclosures">
+              <details>
+                <summary>Como comprar</summary>
+                <p>
+                  Abra o anúncio oficial, selecione as opções disponíveis e
+                  conclua a compra no Mercado Livre. A BunkerPOP não recebe
+                  pagamentos neste site.
+                </p>
+              </details>
+              <details>
+                <summary>Medidas, tecido e estampa</summary>
+                <p>
+                  Consulte as especificações e a tabela de medidas no anúncio.
+                  Não exibimos características que não tenham sido confirmadas.
+                </p>
+              </details>
+              {catalog.syncedAt && (
+                <p className="muted">
+                  Última sincronização:{' '}
+                  {new Date(catalog.syncedAt).toLocaleString('pt-BR', {
+                    timeZone: 'America/Sao_Paulo',
+                  })}{' '}
+                  (Brasília).
+                </p>
+              )}
+            </div>
+          )}
         </div>
       </div>
       {related.length > 0 && (

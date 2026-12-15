@@ -176,30 +176,32 @@ export default async function Home() {
           </span>
         </div>
       </section>
-      <section className="container section how-to">
-        <div>
-          <p className="eyebrow">DA VITRINE PARA VOCÊ</p>
-          <h2>Encontrou sua próxima camiseta?</h2>
-          <p>A inspiração começa aqui. A compra acontece no Mercado Livre.</p>
-        </div>
-        <div className="steps">
+      {catalog.mode !== 'manual' && (
+        <section className="container section how-to">
           <div>
-            <SearchIcon />
-            <h3>01. Explore</h3>
-            <p>Encontre a estampa que combina com você.</p>
+            <p className="eyebrow">DA VITRINE PARA VOCÊ</p>
+            <h2>Encontrou sua próxima camiseta?</h2>
+            <p>A inspiração começa aqui. A compra acontece no Mercado Livre.</p>
           </div>
-          <div>
-            <ExternalLink size={25} />
-            <h3>02. Confira</h3>
-            <p>Abra o anúncio oficial e veja todas as condições.</p>
+          <div className="steps">
+            <div>
+              <SearchIcon />
+              <h3>01. Explore</h3>
+              <p>Encontre a estampa que combina com você.</p>
+            </div>
+            <div>
+              <ExternalLink size={25} />
+              <h3>02. Confira</h3>
+              <p>Abra o anúncio oficial e veja todas as condições.</p>
+            </div>
+            <div>
+              <ShieldCheck size={25} />
+              <h3>03. Finalize</h3>
+              <p>Escolha as opções e conclua no Mercado Livre.</p>
+            </div>
           </div>
-          <div>
-            <ShieldCheck size={25} />
-            <h3>03. Finalize</h3>
-            <p>Escolha as opções e conclua no Mercado Livre.</p>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
     </>
   );
 }

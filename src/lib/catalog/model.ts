@@ -33,13 +33,25 @@ export const productSchema = z.object({
   source: z.enum(['demo', 'mercadolivre']),
 });
 export type Product = z.infer<typeof productSchema>;
+export type ManualProduct = Omit<
+  Product,
+  'source' | 'price' | 'permalink' | 'available'
+> & {
+  source: 'manual';
+  price: number | null;
+  permalink: null;
+  available: false;
+};
+export type CatalogProduct = Product | ManualProduct;
 export const snapshotSchema = z.object({
   products: z.array(productSchema),
   syncedAt: z.string().nullable(),
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;
-export type Catalog = Snapshot & {
-  mode: 'demo' | 'live';
+export type Catalog = {
+  products: CatalogProduct[];
+  syncedAt: string | null;
+  mode: 'demo' | 'manual' | 'live';
   stale: boolean;
   unavailable: boolean;
 };
@@ -68,7 +80,7 @@ export function formatPrice(price: number) {
     currency: 'BRL',
   }).format(price);
 }
-export function isPurchasable(product: Product, stale: boolean) {
+export function isPurchasable(product: CatalogProduct, stale: boolean) {
   return (
     !stale &&
     product.source === 'mercadolivre' &&
@@ -94,7 +106,7 @@ export function safePermalink(value: string | null): string | null {
   }
 }
 export function filterProducts(
-  products: Product[],
+  products: CatalogProduct[],
   filters: Filters,
   pageSize = 12,
 ) {
@@ -105,8 +117,14 @@ export function filterProducts(
     .filter((p) => !p.hidden && p.status === 'active')
     .filter((p) => !query || slugify(p.name).includes(query))
     .filter((p) => !filters.category || p.categories.includes(filters.category))
-    .filter((p) => !Number.isFinite(minimum) || p.price >= minimum)
-    .filter((p) => !Number.isFinite(maximum) || p.price <= maximum)
+    .filter(
+      (p) =>
+        !Number.isFinite(minimum) || (p.price !== null && p.price >= minimum),
+    )
+    .filter(
+      (p) =>
+        !Number.isFinite(maximum) || (p.price !== null && p.price <= maximum),
+    )
     .filter(
       (p) =>
         (!filters.size && !filters.color) ||
@@ -116,10 +134,14 @@ export function filterProducts(
             (!filters.color || v.color === filters.color),
         ),
     );
-  if (filters.sort === 'price-asc') items.sort((a, b) => a.price - b.price);
-  else if (filters.sort === 'price-desc')
-    items.sort((a, b) => b.price - a.price);
-  else if (filters.sort === 'newest')
+  if (filters.sort === 'price-asc' || filters.sort === 'price-desc') {
+    const direction = filters.sort === 'price-asc' ? 1 : -1;
+    items.sort((a, b) => {
+      if (a.price === null || b.price === null)
+        return Number(a.price === null) - Number(b.price === null);
+      return direction * (a.price - b.price);
+    });
+  } else if (filters.sort === 'newest')
     items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   else
     items.sort(
