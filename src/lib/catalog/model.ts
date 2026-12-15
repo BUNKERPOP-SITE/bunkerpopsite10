@@ -41,7 +41,8 @@ export type ManualProduct = Omit<
   photoAlts?: string[];
   sections?: { title: string; items: string[] }[];
   price: number | null;
-  permalink: null;
+  /** Link do anúncio informado no cadastro; só leva ao anúncio, sem compra aqui. */
+  permalink: string | null;
   available: false;
 };
 export type CatalogProduct = Product | ManualProduct;

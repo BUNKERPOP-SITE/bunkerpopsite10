@@ -41,6 +41,7 @@ export default async function ProductPage({ params }: Props) {
   const { catalog, product } = await findProduct((await params).slug);
   const purchasable = isPurchasable(product, catalog.stale);
   const manual = product.source === 'manual';
+  const listing = manual ? safePermalink(product.permalink) : null;
   const related = catalog.products
     .filter(
       (p) =>
@@ -168,9 +169,23 @@ export default async function ProductPage({ params }: Props) {
             </div>
           )}
           {manual ? (
-            <p className="purchase-note">
-              Peça em exposição. Este site não recebe pedidos.
-            </p>
+            <>
+              {listing && (
+                <a
+                  className="button button-primary purchase-button"
+                  href={listing}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ver no Mercado Livre <ArrowUpRight size={21} />
+                </a>
+              )}
+              <p className="purchase-note">
+                {listing
+                  ? 'Este site não recebe pedidos. Preço, tamanho, cor, frete e pagamento são confirmados no anúncio.'
+                  : 'Peça em exposição. Este site não recebe pedidos.'}
+              </p>
+            </>
           ) : purchasable ? (
             <a
               className="button button-primary purchase-button"

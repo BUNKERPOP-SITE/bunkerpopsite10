@@ -475,7 +475,8 @@ export function ProductForm({
         <label>
           Link do anúncio no Mercado Livre
           <span className="field-hint">
-            Opcional, apenas para sua referência. Não aparece no site.
+            Opcional. Quando preenchido, a página da peça mostra o botão “Ver no
+            Mercado Livre”.
           </span>
           <input
             name="reference"

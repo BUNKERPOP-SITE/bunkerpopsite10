@@ -40,11 +40,11 @@ O Playwright inicia e encerra seu próprio servidor de produção na porta 3000.
 
 ## Exibir a coleção sem vendas
 
-Use `CATALOG_MODE=manual` para mostrar as peças cadastradas no painel. Sem a variável, ou com `demo`, o site exibe os conceitos de demonstração. No modo manual, o site não sincroniza, não exibe links de compra e mantém a indexação desativada. Ele exige PostgreSQL e, para enviar fotos, um armazenamento Vercel Blob público.
+Use `CATALOG_MODE=manual` para mostrar as peças cadastradas no painel. Sem a variável, ou com `demo`, o site exibe os conceitos de demonstração. No modo manual, o site não sincroniza, não recebe pedidos e mantém a indexação desativada. Ele exige PostgreSQL e, para enviar fotos, um armazenamento Vercel Blob público.
 
 Aplique `npm run db:migrate`, configure `ADMIN_PASSWORD`, `SESSION_SECRET`, `DATABASE_URL` e `BLOB_READ_WRITE_TOKEN` e acesse `/admin/produtos`. A migração inclui a primeira peça, cujas fotos ficam em `public/colecao/`. Se o banco estiver fora do ar, a vitrine informa indisponibilidade e não exibe a demonstração no lugar.
 
-Cada peça tem nome, endereço (`/produto/<slug>`, gerado pelo nome e fixo depois de criado), descrição, valor opcional, até 8 fotos com descrição de cada uma, categorias, tamanhos e cores, blocos da ficha (como modelo, cuidados e garantia), destaque e opção de ocultar. Cada tamanho marcado vale para todas as cores informadas. O link do anúncio original no Mercado Livre é opcional, serve só para controle interno e nunca aparece no site.
+Cada peça tem nome, endereço (`/produto/<slug>`, gerado pelo nome e fixo depois de criado), descrição, valor opcional, até 8 fotos com descrição de cada uma, categorias, tamanhos e cores, blocos da ficha (como modelo, cuidados e garantia), destaque e opção de ocultar. Cada tamanho marcado vale para todas as cores informadas. O link do anúncio no Mercado Livre é opcional. Quando preenchido, a página da peça mostra o botão “Ver no Mercado Livre”, que abre o anúncio em outra aba; sem ele, a peça fica só em exposição. Apenas links HTTPS de `mercadolivre.com.br` são aceitos.
 
 As fotos são reduzidas para no máximo 1600 px e convertidas para WebP no navegador antes do envio, o que também remove metadados como a localização. Navegadores que não geram WebP enviam JPEG. Use apenas fotos autorizadas para publicação: as fotos enviadas ficam em URLs públicas.
 

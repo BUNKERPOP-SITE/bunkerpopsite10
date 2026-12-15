@@ -113,7 +113,7 @@ export function toManualProduct(record: ManualProductRecord): ManualProduct {
     colors: [...new Set(variants.flatMap((v) => (v.color ? [v.color] : [])))],
     status: 'active',
     available: false,
-    permalink: null,
+    permalink: safePermalink(record.reference),
   };
 }
 
