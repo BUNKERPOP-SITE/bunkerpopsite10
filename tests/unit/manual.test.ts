@@ -68,6 +68,32 @@ async function renderPages(products: CatalogProduct[], slug = shirt.slug) {
 }
 
 describe('Coleção manual na vitrine', () => {
+  it('usa a foto escolhida no topo e a primeira foto no card', async () => {
+    const selected = toManualProduct(record({ heroUrl: shirt.photos[1].url }));
+    const other = toManualProduct(record({ slug: 'outra', featured: true }));
+    const { home } = await renderPages([other, selected]);
+    expect(home.match(/<div class="hero-art">.*?<img[^>]+>/s)?.[0]).toContain(
+      'alt="Costas"',
+    );
+    expect(
+      home.match(
+        /<a[^>]*href="\/produto\/camiseta-teste"[^>]*><img[^>]+>/,
+      )?.[0],
+    ).toContain('alt="Frente"');
+  });
+  it('ignora a peça oculta e usa a capa do primeiro destaque ou a arte original', async () => {
+    const hidden = toManualProduct(
+      record({ slug: 'oculta', hidden: true, heroUrl: shirt.photos[1].url }),
+    );
+    for (const featured of [true, false]) {
+      const { home } = await renderPages([
+        hidden,
+        toManualProduct(record({ featured })),
+      ]);
+      const hero = home.match(/<div class="hero-art">.*?<img[^>]+>/s)?.[0];
+      expect(hero).toContain(featured ? 'alt="Frente"' : '/products/hero.svg');
+    }
+  });
   it('mostra a ficha sem anúncio, oferta, preço fictício ou compra', async () => {
     const pages = await renderPages([toManualProduct(shirt)]);
     for (const html of [pages.home, pages.product]) {

@@ -83,6 +83,11 @@ export function ProductForm({
       product?.photos.map((p) => ({ id: newId(), kind: 'existing', ...p })) ??
       [],
   );
+  const [heroId, setHeroId] = useState(
+    () =>
+      photos.find((p) => p.kind === 'existing' && p.url === product?.heroUrl)
+        ?.id,
+  );
   const [sections, setSections] = useState<Section[]>(
     () =>
       product?.sections.map((s) => ({
@@ -180,12 +185,13 @@ export function ProductForm({
     setLocalError('');
     const data = new FormData(event.currentTarget);
     const manifest: PhotoEntry[] = photos.map((photo, index) => {
+      const hero = photo.id === heroId ? true : undefined;
       if (photo.kind === 'existing')
-        return { kind: 'existing', url: photo.url, alt: photo.alt };
+        return { kind: 'existing', url: photo.url, alt: photo.alt, hero };
       const field = `file-${index}`;
       const extension = photo.blob.type === 'image/webp' ? 'webp' : 'jpg';
       data.append(field, photo.blob, `foto-${index}.${extension}`);
-      return { kind: 'new', file: field, alt: photo.alt };
+      return { kind: 'new', file: field, alt: photo.alt, hero };
     });
     data.set('photos', JSON.stringify(manifest));
     data.set(
@@ -315,7 +321,8 @@ export function ProductForm({
         <p className="field-hint">
           A primeira foto é a capa. As fotos são reduzidas e convertidas no seu
           navegador antes do envio. Descreva cada uma para quem usa leitor de
-          tela.
+          tela. A foto marcada substitui a escolha anterior da loja. Sem
+          seleção, o topo usa a capa da primeira peça em destaque.
         </p>
         {photos.length > 0 && (
           <ol className="photo-list">
@@ -345,6 +352,17 @@ export function ProductForm({
                   />
                 </label>
                 <div className="photo-actions">
+                  <label className="inline-check">
+                    <input
+                      type="checkbox"
+                      checked={heroId === photo.id}
+                      onChange={(event) =>
+                        setHeroId(event.target.checked ? photo.id : undefined)
+                      }
+                    />
+                    Usar no topo da página inicial
+                    <span className="sr-only">, foto {index + 1}</span>
+                  </label>
                   <button
                     type="button"
                     className="text-button"

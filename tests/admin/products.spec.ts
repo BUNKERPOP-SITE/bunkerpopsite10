@@ -48,6 +48,14 @@ test('protege o cadastro, valida o formulário e publica o valor sem compra', as
   await expect(page.getByText('/produto/camiseta-sem-foto')).toHaveCount(0);
 
   await page.goto(tucano);
+  const heroChoice = page.getByRole('checkbox', {
+    name: /Usar no topo da página inicial\s*, foto 2$/,
+  });
+  const heroAlt = await page.getByLabel('Descrição da foto 2').inputValue();
+  const coverAlt = await page
+    .getByLabel('Descrição da foto 1 (capa)')
+    .inputValue();
+  await heroChoice.check();
   await page.getByLabel(/^Valor/).fill('79,90');
   await page.getByRole('button', { name: 'Usar tabela padrão' }).click();
   await expect(
@@ -56,6 +64,11 @@ test('protege o cadastro, valida o formulário e publica o valor sem compra', as
   await page.getByRole('button', { name: 'Salvar peça' }).click();
   await expect(page.getByRole('status')).toContainText('Peça salva');
   await expect(page.getByRole('cell', { name: /R\$\s79,90/ })).toBeVisible();
+  await page.goto('/');
+  await expect(page.locator('.hero-art img')).toHaveAttribute('alt', heroAlt);
+  await expect(
+    page.locator('.product-image[href$="emb-312-tucano"] img'),
+  ).toHaveAttribute('alt', coverAlt);
   await page.goto('/produto/camiseta-fab-embraer-emb-312-tucano');
   await expect(page.locator('.product-price')).toHaveText(/R\$\s79,90/);
   await expect(page.getByText('Este site não recebe pedidos.')).toBeVisible();
@@ -69,6 +82,8 @@ test('protege o cadastro, valida o formulário e publica o valor sem compra', as
   ).toBeVisible();
 
   await page.goto(tucano);
+  await expect(heroChoice).toBeChecked();
+  await heroChoice.uncheck();
   await page.getByLabel(/^Valor/).fill('');
   await page.getByRole('button', { name: 'Remover tabela' }).click();
   await page.getByRole('button', { name: 'Salvar peça' }).click();

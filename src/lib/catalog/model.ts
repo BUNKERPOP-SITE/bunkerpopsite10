@@ -38,6 +38,7 @@ export type ManualProduct = Omit<
   'source' | 'price' | 'permalink' | 'available'
 > & {
   source: 'manual';
+  heroPhoto?: { url: string; alt: string };
   photoAlts?: string[];
   sections?: { title: string; items: string[] }[];
   /** Medidas em centímetros por tamanho; vazio quando a peça não tem tabela. */

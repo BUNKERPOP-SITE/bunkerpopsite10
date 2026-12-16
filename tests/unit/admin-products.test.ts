@@ -170,6 +170,17 @@ describe('Formulário de produto', () => {
     [{ price: '0' }, 'price'],
     [{ price: 'noventa' }, 'price'],
     [{ photos: [] }, 'photos'],
+    [
+      {
+        photos: [0, 1].map((i) => ({
+          kind: 'new',
+          file: `file-${i}`,
+          alt: 'Foto',
+          hero: true,
+        })),
+      },
+      'photos',
+    ],
     [{ photos: [{ kind: 'new', file: 'file-0', alt: ' ' }] }, 'photos'],
     [{ photos: [{ kind: 'new', file: '../x', alt: 'Frente' }] }, 'photos'],
     [{ slug: 'Com Espaço' }, 'slug'],
@@ -245,7 +256,13 @@ describe('Actions do cadastro', () => {
   });
   it('grava a foto e cria a peça com o valor', async () => {
     await expect(
-      saveProduct({}, form(valid, { 'file-0': webp })),
+      saveProduct(
+        {},
+        form(
+          { ...valid, photos: [{ ...valid.photos[0], hero: true }] },
+          { 'file-0': webp },
+        ),
+      ),
     ).rejects.toThrow('NEXT_REDIRECT /admin/produtos?message=product_saved');
     expect(mocks.savePhoto).toHaveBeenCalledWith(
       'camiseta-nova-acao',
@@ -259,6 +276,7 @@ describe('Actions do cadastro', () => {
         measurements: expect.arrayContaining([
           { size: 'P', chest: 50.5, length: 65, shoulders: 44, sleeve: 17 },
         ]),
+        heroUrl: blobUrl,
         photos: [{ url: blobUrl, alt: 'Frente da camiseta' }],
       }),
     );

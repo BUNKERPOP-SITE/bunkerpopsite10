@@ -336,6 +336,14 @@ svg {
   filter: drop-shadow(16px 24px 14px #11052080);
   z-index: 1;
 }
+.hero-art > img.hero-photo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: none;
+  filter: none;
+}
 .hero-coordinate {
   position: absolute;
   left: 22px;
