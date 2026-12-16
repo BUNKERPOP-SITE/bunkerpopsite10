@@ -99,6 +99,7 @@ export async function saveProduct(
     sections: data.sections,
     measurements: data.measurements,
     photos: data.photos.map((p, i) => ({ url: urls[i], alt: p.alt })),
+    heroUrl: urls[data.photos.findIndex((p) => p.hero)] ?? null,
     featured: data.featured,
     hidden: data.hidden,
     reference: data.reference,

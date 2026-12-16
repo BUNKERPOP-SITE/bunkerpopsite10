@@ -187,6 +187,25 @@ describe('Manual products repository', () => {
     ]);
     expect(await productRepository.remove(shirt.slug)).toBeNull();
   });
+  it('moves the home photo atomically and clears it when deselected', async () => {
+    const selected = { ...shirt, heroUrl: shirt.photos[0].url };
+    const other = { ...selected, slug: 'outra-camiseta' };
+    await productRepository.create(selected);
+    await productRepository.create(other);
+    expect(
+      (await productRepository.findBySlug(selected.slug))?.heroUrl,
+    ).toBeNull();
+    await expect(productRepository.create(selected)).rejects.toThrow(
+      'slug_taken',
+    );
+    expect((await productRepository.findBySlug(other.slug))?.heroUrl).toBe(
+      other.heroUrl,
+    );
+    await productRepository.update(other.slug, { ...other, heroUrl: null });
+    expect(
+      (await productRepository.list()).filter((p) => p.heroUrl),
+    ).toHaveLength(0);
+  });
   it('rejects invalid data before writing', async () => {
     await expect(
       productRepository.create({ ...shirt, slug: 'invalida', photos: [] }),

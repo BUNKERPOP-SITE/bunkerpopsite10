@@ -33,11 +33,13 @@ export const photoEntrySchema = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('existing'),
     url: z.string().min(1),
+    hero: z.literal(true).optional(),
     alt: z.string().trim().min(1, 'Descreva cada foto.').max(300),
   }),
   z.strictObject({
     kind: z.literal('new'),
     file: z.string().regex(/^file-\d{1,2}$/),
+    hero: z.literal(true).optional(),
     alt: z.string().trim().min(1, 'Descreva cada foto.').max(300),
   }),
 ]);
@@ -128,7 +130,11 @@ const formSchema = z.object({
   photos: z
     .array(photoEntrySchema, { error: 'Revise as fotos.' })
     .min(1, 'Adicione pelo menos uma foto.')
-    .max(maxPhotos, `Use até ${maxPhotos} fotos.`),
+    .max(maxPhotos, `Use até ${maxPhotos} fotos.`)
+    .refine(
+      (photos) => photos.filter((p) => p.hero).length <= 1,
+      'Escolha uma única foto para o topo.',
+    ),
   featured: z.boolean(),
   hidden: z.boolean(),
   reference: z.string().trim(),

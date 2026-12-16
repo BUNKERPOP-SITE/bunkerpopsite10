@@ -17,6 +17,17 @@ export default async function Home() {
   const products = catalog.products
     .filter((p) => !p.hidden && p.status === 'active')
     .sort((a, b) => Number(b.featured) - Number(a.featured));
+  const chosen = products.find((p) => p.source === 'manual' && p.heroPhoto);
+  const featured = products.find((p) => p.featured);
+  const photo =
+    chosen?.source === 'manual'
+      ? chosen.heroPhoto
+      : featured && {
+          url: featured.images[0],
+          alt:
+            (featured.source === 'manual' && featured.photoAlts?.[0]) ||
+            featured.name,
+        };
   return (
     <>
       <section className="hero container">
@@ -48,8 +59,12 @@ export default async function Home() {
           <span className="hero-coordinate">BKP® / INDEPENDENT SPIRIT</span>
           <span className="hero-orbit" />
           <Image
-            src="/products/hero.svg"
-            alt="Conceito de camiseta preta BunkerPOP com estampa geométrica roxa"
+            className={photo ? 'hero-photo' : undefined}
+            src={photo?.url ?? '/products/hero.svg'}
+            alt={
+              photo?.alt ??
+              'Conceito de camiseta preta BunkerPOP com estampa geométrica roxa'
+            }
             width={850}
             height={900}
             priority
