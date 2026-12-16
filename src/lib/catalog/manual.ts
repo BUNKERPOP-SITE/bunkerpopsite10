@@ -34,6 +34,54 @@ export const photoSchema = z.strictObject({
   url: z.string().refine(isAllowedPhotoUrl),
   alt: label.max(300),
 });
+/** Colunas da tabela de medidas, em centímetros. */
+export const measurementColumns = [
+  { key: 'chest', label: 'Largura do peito' },
+  { key: 'length', label: 'Altura da peça' },
+  { key: 'shoulders', label: 'Largura dos ombros' },
+  { key: 'sleeve', label: 'Comprimento da manga' },
+] as const;
+export type MeasurementKey = (typeof measurementColumns)[number]['key'];
+const centimeters = z.number().positive().max(300);
+export const measurementRowSchema = z.strictObject({
+  size: z.enum(sizeOptions),
+  chest: centimeters,
+  length: centimeters,
+  shoulders: centimeters,
+  sleeve: centimeters,
+});
+export type MeasurementRow = z.infer<typeof measurementRowSchema>;
+export const measurementsSchema = z
+  .array(measurementRowSchema)
+  .max(sizeOptions.length)
+  .refine(
+    (rows) => new Set(rows.map((r) => r.size)).size === rows.length,
+    'Cada tamanho aparece uma vez na tabela.',
+  );
+
+/** Tabela publicada nos anúncios do Mercado Livre, usada como ponto de partida. */
+export const defaultMeasurements: MeasurementRow[] = [
+  { size: 'P', chest: 50, length: 65, shoulders: 44, sleeve: 17 },
+  { size: 'M', chest: 52, length: 68, shoulders: 46, sleeve: 18 },
+  { size: 'G', chest: 56, length: 70, shoulders: 48, sleeve: 19 },
+  { size: 'GG', chest: 58, length: 72, shoulders: 50, sleeve: 20 },
+];
+
+/** Ordena as linhas do PP ao XG. */
+export function sortMeasurements(rows: MeasurementRow[]) {
+  return [...rows].sort(
+    (a, b) => sizeOptions.indexOf(a.size) - sizeOptions.indexOf(b.size),
+  );
+}
+
+/** Converte uma medida digitada ("50" ou "50,5"); inválida vira undefined. */
+export function parseMeasurement(text: string): number | undefined {
+  const value = text.trim();
+  if (!/^\d{1,3}(?:[,.]\d)?$/.test(value)) return undefined;
+  const number = Number(value.replace(',', '.'));
+  return number > 0 && number <= 300 ? number : undefined;
+}
+
 const variantSchema = z
   .strictObject({ size: label.optional(), color: label.optional() })
   .refine((v) => v.size || v.color);
@@ -50,6 +98,7 @@ export const manualProductInput = z.strictObject({
     .default([]),
   variants: z.array(variantSchema).max(100).default([]),
   sections: z.array(sectionSchema).max(10).default([]),
+  measurements: measurementsSchema.default([]),
   photos: z.array(photoSchema).min(1).max(maxPhotos),
   featured: z.boolean().default(false),
   hidden: z.boolean().default(false),
@@ -104,6 +153,7 @@ export function toManualProduct(record: ManualProductRecord): ManualProduct {
     featured: record.featured,
     hidden: record.hidden,
     sections: record.sections,
+    measurements: sortMeasurements(record.measurements),
     images: photos.map((photo) => photo.url),
     photoAlts: photos.map((photo) => photo.alt),
     price: record.price,

@@ -49,6 +49,10 @@ test('protege o cadastro, valida o formulário e publica o valor sem compra', as
 
   await page.goto(tucano);
   await page.getByLabel(/^Valor/).fill('79,90');
+  await page.getByRole('button', { name: 'Usar tabela padrão' }).click();
+  await expect(
+    page.getByLabel('Largura do peito do tamanho G', { exact: true }),
+  ).toHaveValue('56');
   await page.getByRole('button', { name: 'Salvar peça' }).click();
   await expect(page.getByRole('status')).toContainText('Peça salva');
   await expect(page.getByRole('cell', { name: /R\$\s79,90/ })).toBeVisible();
@@ -59,9 +63,14 @@ test('protege o cadastro, valida o formulário e publica o valor sem compra', as
     page.getByRole('link', { name: 'Ver no Mercado Livre' }),
   ).toHaveAttribute('href', /MLBU4794113379/);
   await expect(page.getByRole('link', { name: /Comprar/ })).toHaveCount(0);
+  await page.getByText('Tabela de medidas').click();
+  await expect(
+    page.getByRole('row', { name: /^GG 58 72 50 20$/ }),
+  ).toBeVisible();
 
   await page.goto(tucano);
   await page.getByLabel(/^Valor/).fill('');
+  await page.getByRole('button', { name: 'Remover tabela' }).click();
   await page.getByRole('button', { name: 'Salvar peça' }).click();
   await expect(page.getByRole('status')).toContainText('Peça salva');
 });

@@ -40,6 +40,14 @@ export type ManualProduct = Omit<
   source: 'manual';
   photoAlts?: string[];
   sections?: { title: string; items: string[] }[];
+  /** Medidas em centímetros por tamanho; vazio quando a peça não tem tabela. */
+  measurements?: {
+    size: string;
+    chest: number;
+    length: number;
+    shoulders: number;
+    sleeve: number;
+  }[];
   price: number | null;
   /** Link do anúncio informado no cadastro; só leva ao anúncio, sem compra aqui. */
   permalink: string | null;

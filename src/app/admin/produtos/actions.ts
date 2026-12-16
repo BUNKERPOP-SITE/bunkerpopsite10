@@ -97,6 +97,7 @@ export async function saveProduct(
     categories: data.categories,
     variants: data.variants,
     sections: data.sections,
+    measurements: data.measurements,
     photos: data.photos.map((p, i) => ({ url: urls[i], alt: p.alt })),
     featured: data.featured,
     hidden: data.hidden,

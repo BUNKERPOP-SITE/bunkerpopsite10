@@ -13,8 +13,12 @@ import {
 import { saveProduct } from '@/app/admin/produtos/actions';
 import { categories, slugify } from '@/lib/catalog/model';
 import {
+  defaultMeasurements,
   maxPhotos,
+  measurementColumns,
   sizeOptions,
+  type MeasurementKey,
+  type MeasurementRow,
   type ManualProductRecord,
 } from '@/lib/catalog/manual';
 import type {
@@ -28,6 +32,20 @@ type Photo =
   | { id: string; kind: 'existing'; url: string; alt: string }
   | { id: string; kind: 'new'; blob: Blob; preview: string; alt: string };
 type Section = { id: string; title: string; items: string };
+type Size = (typeof sizeOptions)[number];
+type MeasureRow = { id: string; size: Size } & Record<MeasurementKey, string>;
+
+const formatMeasure = (value: number) => String(value).replace('.', ',');
+function toMeasureRows(rows: MeasurementRow[]): MeasureRow[] {
+  return rows.map((row) => ({
+    id: `measure-${++nextId}`,
+    size: row.size,
+    chest: formatMeasure(row.chest),
+    length: formatMeasure(row.length),
+    shoulders: formatMeasure(row.shoulders),
+    sleeve: formatMeasure(row.sleeve),
+  }));
+}
 
 let nextId = 0;
 const newId = () => `item-${++nextId}`;
@@ -72,6 +90,10 @@ export function ProductForm({
         title: s.title,
         items: s.items.join('\n'),
       })) ?? [],
+  );
+  // Peças novas começam com a tabela padrão; as existentes mantêm a delas.
+  const [measures, setMeasures] = useState<MeasureRow[]>(() =>
+    toMeasureRows(product ? product.measurements : defaultMeasurements),
   );
   const [localError, setLocalError] = useState('');
   const [converting, setConverting] = useState(false);
@@ -180,8 +202,33 @@ export function ProductForm({
           .filter((s) => s.title || s.items.length),
       ),
     );
+    data.set(
+      'measurements',
+      JSON.stringify(
+        measures
+          .filter((row) =>
+            measurementColumns.some(({ key }) => row[key].trim()),
+          )
+          .map((row) => ({
+            size: row.size,
+            chest: row.chest,
+            length: row.length,
+            shoulders: row.shoulders,
+            sleeve: row.sleeve,
+          })),
+      ),
+    );
     startTransition(() => formAction(data));
   }
+
+  function updateMeasure(id: string, change: Partial<MeasureRow>) {
+    setMeasures((current) =>
+      current.map((row) => (row.id === id ? { ...row, ...change } : row)),
+    );
+  }
+  const freeSize = sizeOptions.find(
+    (size) => !measures.some((row) => row.size === size),
+  );
 
   return (
     <form className="product-form" onSubmit={submit} noValidate>
@@ -468,6 +515,128 @@ export function ProductForm({
           Adicionar bloco
         </button>
         <FieldError errors={errors} field="sections" />
+      </fieldset>
+
+      <fieldset
+        className="form-block"
+        aria-describedby={describedBy('measurements')}
+      >
+        <legend>Tabela de medidas</legend>
+        <p className="field-hint">
+          Medidas em centímetros, como 50 ou 50,5. Aparece na página da peça.
+          Remova a tabela se a peça não tiver medidas confirmadas.
+        </p>
+        {measures.length > 0 && (
+          <div className="measure-editor">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Tamanho</th>
+                  {measurementColumns.map((column) => (
+                    <th scope="col" key={column.key}>
+                      {column.label}
+                    </th>
+                  ))}
+                  <th scope="col">
+                    <span className="sr-only">Ações</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {measures.map((row, index) => (
+                  <tr key={row.id}>
+                    <td>
+                      <select
+                        aria-label={`Tamanho da linha ${index + 1}`}
+                        value={row.size}
+                        onChange={(e) =>
+                          updateMeasure(row.id, {
+                            size: e.target.value as Size,
+                          })
+                        }
+                      >
+                        {sizeOptions.map((size) => (
+                          <option key={size} value={size}>
+                            {size}
+                          </option>
+                        ))}
+                      </select>
+                    </td>
+                    {measurementColumns.map((column) => (
+                      <td key={column.key}>
+                        <input
+                          aria-label={`${column.label} do tamanho ${row.size}`}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={row[column.key]}
+                          onChange={(e) =>
+                            updateMeasure(row.id, {
+                              [column.key]: e.target.value,
+                            })
+                          }
+                        />
+                      </td>
+                    ))}
+                    <td>
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() =>
+                          setMeasures((current) =>
+                            current.filter((r) => r.id !== row.id),
+                          )
+                        }
+                      >
+                        Remover
+                        <span className="sr-only"> tamanho {row.size}</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="admin-toolbar">
+          <button
+            type="button"
+            className="button button-dark"
+            disabled={!freeSize}
+            onClick={() =>
+              freeSize &&
+              setMeasures((current) => [
+                ...current,
+                {
+                  id: `measure-${++nextId}`,
+                  size: freeSize,
+                  chest: '',
+                  length: '',
+                  shoulders: '',
+                  sleeve: '',
+                },
+              ])
+            }
+          >
+            Adicionar tamanho
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setMeasures(toMeasureRows(defaultMeasurements))}
+          >
+            Usar tabela padrão
+          </button>
+          {measures.length > 0 && (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => setMeasures([])}
+            >
+              Remover tabela
+            </button>
+          )}
+        </div>
+        <FieldError errors={errors} field="measurements" />
       </fieldset>
 
       <fieldset className="form-block">

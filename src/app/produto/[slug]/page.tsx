@@ -12,6 +12,10 @@ import { Gallery } from '@/components/gallery';
 import { ShareButton } from '@/components/share-button';
 import { ProductCard } from '@/components/product-card';
 import { isIndexable, site } from '@/lib/site';
+import { measurementColumns } from '@/lib/catalog/manual';
+const centimeters = new Intl.NumberFormat('pt-BR', {
+  maximumFractionDigits: 1,
+});
 export const dynamic = 'force-dynamic';
 type Props = { params: Promise<{ slug: string }> };
 async function findProduct(slug: string) {
@@ -221,9 +225,10 @@ export default async function ProductPage({ params }: Props) {
             </p>
           )}
           <ShareButton title={product.name} />
-          {manual && product.sections?.length ? (
+          {manual &&
+          (product.sections?.length || product.measurements?.length) ? (
             <div className="product-disclosures">
-              {product.sections.map(({ title, items }, index) => (
+              {product.sections?.map(({ title, items }, index) => (
                 // A ficha só muda quando a peça é salva: a posição é uma
                 // chave estável e aceita títulos ou itens repetidos.
                 <details key={index} open={index === 0}>
@@ -239,6 +244,49 @@ export default async function ProductPage({ params }: Props) {
                   )}
                 </details>
               ))}
+              {product.measurements?.length ? (
+                <details open={!product.sections?.length}>
+                  <summary>Tabela de medidas</summary>
+                  <p>
+                    As medidas estão em centímetros e podem variar conforme o
+                    modelo.
+                  </p>
+                  <div
+                    className="size-table"
+                    role="region"
+                    aria-label="Tabela de medidas"
+                    tabIndex={0}
+                  >
+                    <table>
+                      <caption className="sr-only">
+                        Medidas de {product.name} por tamanho, em centímetros
+                      </caption>
+                      <thead>
+                        <tr>
+                          <th scope="col">Tamanho</th>
+                          {measurementColumns.map((column) => (
+                            <th scope="col" key={column.key}>
+                              {column.label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {product.measurements.map((row) => (
+                          <tr key={row.size}>
+                            <th scope="row">{row.size}</th>
+                            {measurementColumns.map((column) => (
+                              <td key={column.key}>
+                                {centimeters.format(row[column.key])}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
+              ) : null}
             </div>
           ) : null}
           {!manual && (

@@ -1336,6 +1336,46 @@ th {
 .section-editor label {
   width: 100%;
 }
+.measure-editor,
+.size-table {
+  overflow-x: auto;
+}
+.measure-editor table {
+  min-width: 560px;
+}
+.measure-editor td,
+.measure-editor th {
+  padding: 6px;
+  vertical-align: middle;
+}
+.measure-editor input,
+.measure-editor select {
+  width: 84px;
+  padding: 8px;
+}
+.size-table {
+  margin-top: 12px;
+}
+.size-table:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.size-table table {
+  min-width: 420px;
+}
+.size-table th,
+.size-table td {
+  text-align: center;
+  padding: 10px 8px;
+}
+.size-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+.size-table tbody th {
+  color: var(--text);
+  background: var(--panel);
+}
 .danger-zone {
   max-width: 820px;
   margin-top: 40px;
