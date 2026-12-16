@@ -14,7 +14,7 @@ A [coleção manual](../README.md#exibir-a-coleção-sem-vendas) precisa de `CAT
 
 1. Criar o banco PostgreSQL com TLS e, no projeto da Vercel, um armazenamento Blob com acesso público. A Vercel cria `BLOB_READ_WRITE_TOKEN` ao conectar o Blob ao projeto.
 2. Cadastrar `CATALOG_MODE=manual`, `SITE_URL` com a origem HTTPS, `DATABASE_URL`, `ADMIN_PASSWORD` (ao menos 20 caracteres), `SESSION_SECRET` (ao menos 32) e `BLOB_READ_WRITE_TOKEN`, separadamente por ambiente.
-3. Aplicar as migrações no banco do ambiente com `node scripts/migrate.mjs` e `DATABASE_URL` definida. O script aplica todos os arquivos de `migrations/` em ordem e pode ser repetido.
+3. Aplicar as migrações no banco do ambiente com `node scripts/migrate.mjs` e `DATABASE_URL` definida. O script aplica todos os arquivos de `migrations/` em ordem e pode ser repetido. Rodar de novo sempre que uma versão trouxer migração nova, antes ou logo depois do deploy; a `003` cria a coluna da tabela de medidas, e sem ela a coleção fica indisponível.
 4. Publicar, acessar `/admin/produtos` por HTTPS e conferir a primeira peça. Cadastrar uma peça de teste com foto em Preview antes de usar em produção.
 
 O arquivo `vercel.ts` só registra a sincronização quando o build recebe `VERCEL_ENV=production` e `CATALOG_MODE=live`. Após mudar o modo, gerar um novo deploy. O [limite de uma execução diária no Hobby](https://vercel.com/docs/schedules/cron-jobs/usage-and-pricing) impede o agendamento de 30 minutos. Uma atualização diária deixaria os preços ocultos durante a maior parte do dia.

@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   buildVariants,
+  defaultMeasurements,
+  measurementsSchema,
+  parseMeasurement,
   isAllowedPhotoUrl,
   isManual,
   manualProductInput,
@@ -24,6 +27,7 @@ const shirt: ManualProductRecord = {
   categories: [],
   variants: [],
   sections: [],
+  measurements: [],
   photos: [
     { url: '/colecao/camiseta-teste/frente.webp', alt: 'Frente' },
     { url: '/colecao/camiseta-teste/costas.jpg', alt: 'Costas' },
@@ -124,6 +128,66 @@ describe('Coleção manual na vitrine', () => {
     expect(button).toContain('rel="noopener noreferrer"');
     expect(html).toContain('Este site não recebe pedidos.');
     expect(html).not.toMatch(/Comprar|application\/ld\+json/i);
+  });
+});
+
+describe('Tabela de medidas', () => {
+  it('mostra a tabela na página da peça, do menor ao maior tamanho', async () => {
+    const { product: html } = await renderPages([
+      toManualProduct(
+        record({
+          measurements: [
+            { size: 'G', chest: 56, length: 70, shoulders: 48, sleeve: 19 },
+            { size: 'P', chest: 50.5, length: 65, shoulders: 44, sleeve: 17 },
+          ],
+        }),
+      ),
+    ]);
+    expect(html).toContain('<summary>Tabela de medidas</summary>');
+    expect(html).toContain('podem variar conforme o');
+    expect(html).toContain('<th scope="col">Largura do peito</th>');
+    expect(html).toContain('<th scope="col">Comprimento da manga</th>');
+    expect(html).toContain(
+      '<th scope="row">P</th><td>50,5</td><td>65</td><td>44</td><td>17</td>',
+    );
+    expect(html.indexOf('scope="row">P<')).toBeLessThan(
+      html.indexOf('scope="row">G<'),
+    );
+    // Sem outros blocos na ficha, a tabela já aparece aberta.
+    expect(html).toContain('<details open=""><summary>Tabela de medidas');
+  });
+  it('não mostra tabela quando a peça não tem medidas', async () => {
+    const { product: html } = await renderPages([toManualProduct(shirt)]);
+    expect(html).not.toContain('Tabela de medidas');
+  });
+  it('usa como padrão a tabela publicada nos anúncios', () => {
+    expect(measurementsSchema.parse(defaultMeasurements)).toEqual([
+      { size: 'P', chest: 50, length: 65, shoulders: 44, sleeve: 17 },
+      { size: 'M', chest: 52, length: 68, shoulders: 46, sleeve: 18 },
+      { size: 'G', chest: 56, length: 70, shoulders: 48, sleeve: 19 },
+      { size: 'GG', chest: 58, length: 72, shoulders: 50, sleeve: 20 },
+    ]);
+  });
+  it('rejeita tamanho repetido, desconhecido e medidas fora da faixa', () => {
+    const row = { size: 'P', chest: 50, length: 65, shoulders: 44, sleeve: 17 };
+    for (const bad of [
+      [row, row],
+      [{ ...row, size: 'XXXL' }],
+      [{ ...row, chest: 0 }],
+      [{ ...row, sleeve: 301 }],
+      [{ ...row, length: undefined }],
+    ])
+      expect(
+        measurementsSchema.safeParse(bad).success,
+        JSON.stringify(bad),
+      ).toBe(false);
+  });
+  it('converte a medida digitada em centímetros', () => {
+    expect(parseMeasurement('50')).toBe(50);
+    expect(parseMeasurement('50,5')).toBe(50.5);
+    expect(parseMeasurement(' 50.5 ')).toBe(50.5);
+    for (const bad of ['', '0', '-1', '50,55', 'cinquenta', '1000', '301'])
+      expect(parseMeasurement(bad), bad).toBeUndefined();
   });
 });
 

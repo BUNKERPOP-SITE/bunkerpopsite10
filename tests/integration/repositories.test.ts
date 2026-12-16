@@ -131,6 +131,9 @@ describe('Manual products repository', () => {
     categories: ['geek'],
     variants: [{ size: 'P', color: 'Preto' }],
     sections: [{ title: 'Cuidados', items: ['Lave pelo avesso.'] }],
+    measurements: [
+      { size: 'P', chest: 50.5, length: 65, shoulders: 44, sleeve: 17 },
+    ],
     photos: [
       { url: '/colecao/camiseta-integracao/frente.webp', alt: 'Frente' },
     ],
@@ -146,6 +149,8 @@ describe('Manual products repository', () => {
     expect(products.filter((p) => p.slug === tucano)).toHaveLength(1);
     expect(products.find((p) => p.slug === tucano)).toMatchObject({
       price: null,
+      // A coluna da migração 003 começa vazia nas peças existentes.
+      measurements: [],
       featured: true,
       createdAt: '2026-12-15',
       categories: ['militares'],

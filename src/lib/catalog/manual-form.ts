@@ -3,10 +3,14 @@ import { categories, safePermalink, slugify } from './model';
 import {
   buildVariants,
   maxPhotos,
+  measurementColumns,
+  measurementsSchema,
+  parseMeasurement,
   parsePrice,
   sectionSchema,
   sizeOptions,
   slugPattern,
+  type MeasurementRow,
 } from './manual';
 
 export type ProductField =
@@ -18,6 +22,7 @@ export type ProductField =
   | 'sizes'
   | 'colors'
   | 'sections'
+  | 'measurements'
   | 'photos'
   | 'reference';
 export type FieldErrors = Partial<Record<ProductField, string>>;
@@ -84,6 +89,42 @@ const formSchema = z.object({
       error: 'Cada seção precisa de título e de pelo menos um item.',
     })
     .max(10, 'Use até 10 seções.'),
+  measurements: z
+    .array(
+      z.strictObject({
+        size: z.enum(sizeOptions),
+        chest: z.string(),
+        length: z.string(),
+        shoulders: z.string(),
+        sleeve: z.string(),
+      }),
+      { error: 'Revise a tabela de medidas.' },
+    )
+    .transform((rows, ctx) => {
+      const parsed = rows.map((row) => ({
+        size: row.size,
+        ...Object.fromEntries(
+          measurementColumns.map(({ key }) => [
+            key,
+            parseMeasurement(row[key]),
+          ]),
+        ),
+      }));
+      const result = measurementsSchema.safeParse(parsed);
+      if (!result.success) {
+        const duplicated = result.error.issues.some(
+          (issue) => issue.path.length === 0,
+        );
+        ctx.addIssue({
+          code: 'custom',
+          message: duplicated
+            ? 'Cada tamanho aparece uma vez na tabela.'
+            : 'Preencha todas as medidas de cada tamanho em centímetros, como 50 ou 50,5.',
+        });
+        return z.NEVER;
+      }
+      return result.data;
+    }),
   photos: z
     .array(photoEntrySchema, { error: 'Revise as fotos.' })
     .min(1, 'Adicione pelo menos uma foto.')
@@ -101,6 +142,7 @@ export type ParsedProductForm = {
   categories: string[];
   variants: { size?: string; color?: string }[];
   sections: { title: string; items: string[] }[];
+  measurements: MeasurementRow[];
   photos: PhotoEntry[];
   featured: boolean;
   hidden: boolean;
@@ -136,6 +178,7 @@ export function parseProductForm(
     sizes: form.getAll('sizes'),
     colors: text('colors'),
     sections: json(form.get('sections')) ?? [],
+    measurements: json(form.get('measurements')) ?? [],
     photos: json(form.get('photos')) ?? [],
     featured: form.get('featured') === 'on',
     hidden: form.get('hidden') === 'on',
@@ -168,6 +211,7 @@ export function parseProductForm(
       categories: [...new Set(data.categories)],
       variants: buildVariants(sizes, data.colors),
       sections: data.sections,
+      measurements: data.measurements,
       photos: data.photos,
       featured: data.featured,
       hidden: data.hidden,

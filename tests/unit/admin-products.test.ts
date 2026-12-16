@@ -51,7 +51,7 @@ function form(
 ) {
   const data = new FormData();
   for (const [key, value] of Object.entries(fields)) {
-    if (key === 'photos' || key === 'sections')
+    if (key === 'photos' || key === 'sections' || key === 'measurements')
       data.set(key, JSON.stringify(value));
     else if (Array.isArray(value))
       for (const item of value) data.append(key, String(item));
@@ -72,6 +72,10 @@ const valid = {
   featured: 'on',
   reference: '',
   sections: [{ title: 'Cuidados', items: ['Lave pelo avesso.'] }],
+  measurements: [
+    { size: 'G', chest: '56', length: '70', shoulders: '48', sleeve: '19' },
+    { size: 'P', chest: '50,5', length: '65', shoulders: '44', sleeve: '17' },
+  ],
   photos: [{ kind: 'new', file: 'file-0', alt: 'Frente da camiseta' }],
 };
 const existing: ManualProductRecord = {
@@ -82,6 +86,7 @@ const existing: ManualProductRecord = {
   categories: [],
   variants: [],
   sections: [],
+  measurements: [],
   photos: [
     { url: blobUrl, alt: 'Frente' },
     { url: `${blobUrl}?2`, alt: 'Costas' },
@@ -124,12 +129,37 @@ describe('Formulário de produto', () => {
           { size: 'G', color: 'Branco' },
         ],
         sections: [{ title: 'Cuidados', items: ['Lave pelo avesso.'] }],
+        measurements: [
+          { size: 'G', chest: 56, length: 70, shoulders: 48, sleeve: 19 },
+          { size: 'P', chest: 50.5, length: 65, shoulders: 44, sleeve: 17 },
+        ],
         photos: [{ kind: 'new', file: 'file-0', alt: 'Frente da camiseta' }],
         featured: true,
         hidden: false,
         reference: null,
       },
     });
+  });
+  it('avisa quando um tamanho aparece duas vezes na tabela', () => {
+    const row = {
+      size: 'P',
+      chest: '50',
+      length: '65',
+      shoulders: '44',
+      sleeve: '17',
+    };
+    const result = parseProductForm(
+      form({ ...valid, measurements: [row, row] }),
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok)
+      expect(result.errors.measurements).toBe(
+        'Cada tamanho aparece uma vez na tabela.',
+      );
+  });
+  it('aceita peça sem tabela de medidas', () => {
+    const result = parseProductForm(form({ ...valid, measurements: [] }));
+    expect(result.ok && result.data.measurements).toEqual([]);
   });
   it('aceita peça sem valor', () => {
     const result = parseProductForm(form({ ...valid, price: '' }));
@@ -148,6 +178,29 @@ describe('Formulário de produto', () => {
     [{ sizes: ['XXXL'] }, 'sizes'],
     [{ sections: [{ title: 'Sem itens', items: [] }] }, 'sections'],
     [{ reference: 'https://example.com/anuncio' }, 'reference'],
+    [
+      {
+        measurements: [
+          { size: 'P', chest: '', length: '65', shoulders: '44', sleeve: '17' },
+        ],
+      },
+      'measurements',
+    ],
+    [
+      {
+        measurements: [
+          {
+            size: 'P',
+            chest: '5O',
+            length: '65',
+            shoulders: '44',
+            sleeve: '17',
+          },
+        ],
+      },
+      'measurements',
+    ],
+    [{ measurements: [{ size: 'XXXL' }] }, 'measurements'],
   ])('aponta o campo com problema: %j', (change, field) => {
     const result = parseProductForm(form({ ...valid, ...change }));
     expect(result.ok).toBe(false);
@@ -203,6 +256,9 @@ describe('Actions do cadastro', () => {
       expect.objectContaining({
         slug: 'camiseta-nova-acao',
         price: 89.9,
+        measurements: expect.arrayContaining([
+          { size: 'P', chest: 50.5, length: 65, shoulders: 44, sleeve: 17 },
+        ]),
         photos: [{ url: blobUrl, alt: 'Frente da camiseta' }],
       }),
     );
