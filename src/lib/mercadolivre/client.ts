@@ -78,8 +78,18 @@ export async function readResource(
     if (response.ok) return response.json();
     if (response.status === 401 || response.status === 403)
       throw new IntegrationError('authorization_required');
-    if (response.status !== 429 && response.status < 500)
+    if (response.status !== 429 && response.status < 500) {
+      if (path.endsWith('/description')) {
+        if (response.status === 404)
+          throw new IntegrationError('description_missing');
+        throw new IntegrationError('description_request_failed');
+      }
+      if (path.startsWith('/items/bulk?'))
+        throw new IntegrationError('batch_request_failed');
+      if (path.startsWith('/users/'))
+        throw new IntegrationError('search_request_failed');
       throw new IntegrationError('api_request_failed');
+    }
     if (attempt === 2)
       throw new IntegrationError(
         response.status === 429 ? 'api_rate_limited' : 'api_unavailable',

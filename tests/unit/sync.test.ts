@@ -1,4 +1,5 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
+import { adminMessages } from '@/lib/admin-messages';
 import { rawItem } from '../fixtures/item';
 const mocks = vi.hoisted(() => ({
   connection: vi.fn(),
@@ -60,6 +61,50 @@ describe('atomic catalog synchronization', () => {
     expect((await syncCatalog()).count).toBe(1);
     expect(mocks.read.mock.calls[2][0]).toBe('/items/bulk?ids=MLB123');
     expect(mocks.replace.mock.calls[0][0].products[0].id).toBe('MLB123');
+  });
+  it('aceita o total completo sem solicitar outra página', async () => {
+    mocks.read
+      .mockResolvedValueOnce({ results: ['MLB123'], paging: { total: 1 } })
+      .mockResolvedValueOnce([
+        { status_code: 200, id: 'MLB123', body: rawItem },
+      ])
+      .mockResolvedValueOnce({ plain_text: 'Teste' });
+    expect((await syncCatalog()).count).toBe(1);
+    expect(mocks.read.mock.calls[1][0]).toBe('/items/bulk?ids=MLB123');
+  });
+  it('preserva o catálogo se a paginação terminar antes do total', async () => {
+    mocks.read
+      .mockResolvedValueOnce({
+        results: ['MLB123'],
+        paging: { total: 2 },
+        scroll_id: 'next',
+      })
+      .mockResolvedValueOnce(null);
+    await expect(syncCatalog()).rejects.toThrow('incomplete_scan');
+    expect(mocks.replace).not.toHaveBeenCalled();
+    expect(mocks.error).toHaveBeenCalledWith('incomplete_scan');
+  });
+  it.each([
+    'incomplete_scan',
+    'incomplete_batch',
+    'invalid_batch',
+    'invalid_token_response',
+    'invalid_api_path',
+    'api_request_failed',
+  ])('explica %s no painel', (code) => {
+    expect(adminMessages[code]).toBeTruthy();
+  });
+  it('mantém anúncios sem descrição quando a consulta retorna 404', async () => {
+    mocks.read
+      .mockResolvedValueOnce({ results: ['MLB123'], paging: { total: 1 } })
+      .mockResolvedValueOnce([
+        { status_code: 200, id: 'MLB123', body: rawItem },
+      ])
+      .mockRejectedValueOnce(new IntegrationError('description_missing'));
+    await syncCatalog();
+    expect(mocks.replace.mock.calls[0][0].products[0].description).toContain(
+      'Consulte',
+    );
   });
   it('preserves the previous catalog on partial bulk failures', async () => {
     mocks.read
