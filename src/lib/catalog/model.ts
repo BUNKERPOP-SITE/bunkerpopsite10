@@ -60,6 +60,8 @@ export const snapshotSchema = z.object({
   products: z.array(productSchema),
   manualImport: z
     .object({
+      merged: z.record(z.string(), z.string()).optional(),
+      grouped: z.int().nonnegative().optional(),
       created: z.int().nonnegative(),
       existing: z.int().nonnegative(),
       skipped: z.int().nonnegative(),

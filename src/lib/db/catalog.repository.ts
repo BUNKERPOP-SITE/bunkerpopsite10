@@ -1,4 +1,5 @@
 import 'server-only';
+import { z } from 'zod';
 import { prepareImports } from '../catalog/import-listings';
 import { database } from './client';
 import { writeWithLease } from './lease.repository';
@@ -43,20 +44,43 @@ export const catalogRepository = {
     await writeWithLease(owner, async (sql) => {
       if (importManual) {
         await sql`LOCK TABLE manual_products IN SHARE ROW EXCLUSIVE MODE`;
+        const [previous] = await sql<
+          { merged: unknown }[]
+        >`SELECT payload->'manualImport'->'merged' AS merged FROM catalog_snapshot WHERE id=1`;
+        const aliases = z
+          .record(z.string(), z.string())
+          .parse(previous?.merged ?? {});
         const records = await sql<
-          { slug: string; reference: string | null }[]
-        >`SELECT slug, reference FROM manual_products`;
-        const { drafts, existing, skipped } = prepareImports(
-          payload.products,
-          records,
-        );
+          {
+            slug: string;
+            reference: string | null;
+            name: string;
+            draft: boolean;
+          }[]
+        >`SELECT slug, reference, name,
+          (slug ~ '^mlb[0-9]+$' AND hidden AND NOT featured AND hero_url IS NULL
+           AND categories='[]' AND sections='[]' AND measurements='[]'
+           AND photos->0->>'url' LIKE 'https://http2.mlstatic.com/%') AS draft
+          FROM manual_products ORDER BY slug`;
+        const { drafts, existing, skipped, updates, merged, grouped } =
+          prepareImports(payload.products, records, aliases);
         if (drafts.length) {
           await sql`INSERT INTO manual_products (slug,name,description,price,variants,photos,hidden,reference)
             SELECT slug,name,description,price,variants,photos,true,reference
             FROM jsonb_to_recordset(${sql.json(drafts)}::jsonb)
               AS draft(slug text,name text,description text,price numeric,variants jsonb,photos jsonb,reference text)`;
         }
-        payload.manualImport = { created: drafts.length, existing, skipped };
+        if (updates.length) {
+          await sql`UPDATE manual_products AS p SET name=d.name, variants=d.variants
+            FROM jsonb_to_recordset(${sql.json(updates)}::jsonb) AS d(slug text,name text,variants jsonb)
+            WHERE p.slug=d.slug`;
+        }
+        payload.manualImport = {
+          created: drafts.length,
+          existing,
+          skipped,
+          ...(grouped || Object.keys(merged).length ? { grouped, merged } : {}),
+        };
       }
       await sql`INSERT INTO catalog_snapshot (id, payload) VALUES (1, ${sql.json(payload)}) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`;
     });

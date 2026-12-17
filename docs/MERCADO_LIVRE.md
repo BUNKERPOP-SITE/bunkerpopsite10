@@ -14,6 +14,8 @@ Confirmar a compatibilidade da aplicação e da conta em ambiente real. Restriç
 
 Com `CATALOG_MODE=manual`, use **Conectar Mercado Livre** e depois **Sincronizar agora** em `/admin`. A sincronização cadastra anúncios ativos novos como peças ocultas, com endereço baseado no ID do anúncio, título, descrição, preço, variações e até oito fotos hospedadas pelo Mercado Livre. A lista e os cadastros são salvos na mesma transação. O painel mostra os totais da última busca. Anúncios sem link válido ou incompatíveis com o cadastro são ignorados. Peças existentes são preservadas pelo endereço ou vínculo com o anúncio. Uma peça excluída pode voltar como oculta na próxima sincronização.
 
+Anúncios que diferem apenas pelo tamanho (PP, P, M, G, GG ou XG), com o mesmo preço e cores, entram como uma peça com os tamanhos disponíveis. O título mantém a estampa e perde o tamanho isolado. Na próxima sincronização, rascunhos importados equivalentes ficam agrupados na lista, sem excluir os registros. Um cadastro manual vinculado tem prioridade e mantém as variações definidas no painel. A peça usa um link principal para o Mercado Livre.
+
 Em **Gerenciar produtos**, revise a peça e desmarque **Ocultar da vitrine** para publicar. Para vincular uma peça existente, escolha o anúncio em **Controle interno** e salve. O seletor mostra o preço e a disponibilidade da última sincronização. Só o link é copiado para a peça. A vitrine continua usando o cadastro local. Se um anúncio sair do catálogo sincronizado, revise o link salvo na peça. O cron ignora o modo manual até a primeira conexão.
 
 ## Autorização

@@ -104,7 +104,8 @@ export default async function AdminPage({
               <>
                 {' '}
                 · Peças criadas: {summary.created} · Já cadastradas:{' '}
-                {summary.existing} · Ignorados: {summary.skipped}
+                {summary.existing} · Variações agrupadas: {summary.grouped ?? 0}{' '}
+                · Ignorados: {summary.skipped}
               </>
             )}
           </p>
