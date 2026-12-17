@@ -22,6 +22,22 @@ export const adminMessages: Record<string, string> = {
     'A demonstração não se conecta à conta real. Use o modo manual ou live.',
   integration_failed:
     'Não foi possível concluir a integração. O catálogo anterior foi preservado.',
+  incomplete_scan:
+    'A busca de anúncios terminou antes de retornar todos os IDs. Tente sincronizar novamente.',
+  incomplete_batch:
+    'O Mercado Livre não retornou os detalhes de todos os anúncios. O catálogo anterior foi preservado.',
+  invalid_batch:
+    'O Mercado Livre devolveu anúncios repetidos ou com IDs diferentes dos solicitados.',
+  invalid_token_response:
+    'O Mercado Livre devolveu uma autorização incompleta. Reconecte a conta.',
+  invalid_api_path: 'A integração tentou consultar um endereço inválido.',
+  search_request_failed:
+    'O Mercado Livre recusou a busca de anúncios ativos da conta.',
+  batch_request_failed:
+    'O Mercado Livre recusou a consulta dos detalhes dos anúncios em lote.',
+  description_request_failed:
+    'O Mercado Livre recusou a consulta de uma descrição.',
+  api_request_failed: 'O Mercado Livre recusou uma consulta de anúncios.',
   api_rate_limited:
     'Limite da API atingido. A próxima sincronização tentará novamente.',
   api_unavailable: 'O Mercado Livre está indisponível. Tente mais tarde.',

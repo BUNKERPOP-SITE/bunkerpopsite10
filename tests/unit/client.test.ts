@@ -27,6 +27,23 @@ describe('Mercado Livre transport', () => {
     ).rejects.toThrow('authorization_required');
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
+  it.each([
+    ['/items/MLB123/description', 404, 'description_missing'],
+    ['/items/MLB123/description', 400, 'description_request_failed'],
+    ['/items/bulk?ids=MLB123', 404, 'batch_request_failed'],
+    ['/users/10/items/search?status=active', 400, 'search_request_failed'],
+  ] as const)(
+    'identifica a consulta que falhou em %s',
+    async (path, status, code) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(new Response('', { status })),
+      );
+      await expect(
+        readResource(path, 'test', Date.now() + 60000),
+      ).rejects.toThrow(code);
+    },
+  );
   it('bounds retries on rate limits', async () => {
     vi.useFakeTimers();
     const fetcher = vi

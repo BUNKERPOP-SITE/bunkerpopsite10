@@ -74,6 +74,9 @@ const searchSchema = z
       .array(z.string().regex(/^MLB\d+$/))
       .nullable()
       .transform((value) => value ?? []),
+    paging: z
+      .object({ total: z.number().int().nonnegative().optional() })
+      .nullish(),
     scroll_id: z.string().nullable().optional(),
   })
   .nullable();
@@ -84,6 +87,7 @@ export async function syncCatalog() {
       const deadline = Date.now() + 110000;
       const tokens = await currentToken(owner);
       const ids = new Set<string>();
+      let expected: number | undefined;
       let scroll: string | undefined;
       // Full scan, bounded to the initial 200-item MVP. Never publish partial data.
       for (let page = 0; ; page++) {
@@ -101,12 +105,27 @@ export async function syncCatalog() {
             deadline,
           ),
         );
-        if (!result || !result.results.length) break;
+        const total = result?.paging?.total;
+        if (total !== undefined) {
+          if (total > 200) throw new IntegrationError('catalog_limit_exceeded');
+          if (expected !== undefined && expected !== total)
+            throw new IntegrationError('incomplete_scan');
+          expected = total;
+        }
+        if (!result || !result.results.length) {
+          if (expected !== undefined && ids.size !== expected)
+            throw new IntegrationError('incomplete_scan');
+          break;
+        }
         const previous = ids.size;
         result.results.forEach((id) => ids.add(id));
         if (ids.size > 200)
           throw new IntegrationError('catalog_limit_exceeded');
-        if (ids.size === previous)
+        if (ids.size === expected) break;
+        if (
+          ids.size === previous ||
+          (expected !== undefined && ids.size > expected)
+        )
           throw new IntegrationError('incomplete_scan');
         scroll = result.scroll_id ?? undefined;
         if (!scroll) throw new IntegrationError('incomplete_scan');
@@ -142,19 +161,27 @@ export async function syncCatalog() {
             products.some((p) => p.id === item.id)
           )
             throw new IntegrationError('invalid_batch');
-          const description = z
-            .object({ plain_text: z.string().default('') })
-            .parse(
-              await readResource(
-                `/items/${item.id}/description`,
-                tokens.access_token,
-                deadline,
-              ),
+          let description = '';
+          try {
+            const body = await readResource(
+              `/items/${item.id}/description`,
+              tokens.access_token,
+              deadline,
             );
+            description =
+              z.object({ plain_text: z.string().nullish() }).parse(body)
+                .plain_text ?? '';
+          } catch (error) {
+            if (!(
+              error instanceof IntegrationError &&
+              error.code === 'description_missing'
+            ))
+              throw error;
+          }
           products.push(
             mapItem(
               result.body,
-              description.plain_text ||
+              description ||
                 'Consulte a descrição completa no anúncio oficial.',
             ),
           );
