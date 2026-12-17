@@ -41,7 +41,12 @@ export const productRepository = {
   async list(): Promise<ManualProductRecord[]> {
     const sql = database();
     return parse(
-      await sql`${select(sql)} ORDER BY featured DESC, created_at DESC, name`,
+      await sql`${select(sql)}
+        WHERE NOT hidden OR NOT EXISTS (
+          SELECT 1 FROM catalog_snapshot s
+          JOIN manual_products keeper ON keeper.slug = (s.payload->'manualImport'->'merged'->>manual_products.slug)
+          WHERE s.id=1
+        ) ORDER BY featured DESC, created_at DESC, name`,
     );
   },
   async findBySlug(slug: string): Promise<ManualProductRecord | null> {

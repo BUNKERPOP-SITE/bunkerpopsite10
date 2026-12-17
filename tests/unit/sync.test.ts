@@ -282,3 +282,68 @@ describe('Mercado Livre no painel manual', () => {
     ]);
   });
 });
+
+describe('Agrupamento por tamanho', () => {
+  const shirt = (
+    id: number,
+    size: string,
+    model = 'Black Raven',
+    style = 'Personalizado',
+  ) =>
+    mapItem(
+      {
+        ...rawItem,
+        id: 'MLB' + id,
+        title: `Camiseta ${model} Preto Corvo ${size} ${style}`,
+        permalink: `https://produto.mercadolivre.com.br/MLB-${id}-camiseta`,
+        variations: [],
+        attributes: [],
+      },
+      'Teste',
+    );
+  const items = ['G', 'Gg', 'M', 'P'].map((size, i) => shirt(i + 1, size));
+  it('agrupa o título sem tamanho e mantém P-51, modelo, estampa e preço distintos', () => {
+    const result = prepareImports(
+      [
+        ...items,
+        shirt(5, 'M', 'P-51 Mustang'),
+        shirt(6, 'G', 'P-51 Mustang'),
+        shirt(7, 'M', 'Black Raven', 'Liso'),
+        { ...shirt(8, 'G'), price: 50 },
+      ],
+      [],
+    );
+    expect(result.drafts).toHaveLength(4);
+    expect(result.drafts[0].name).toBe(
+      'Camiseta Black Raven Preto Corvo Personalizado',
+    );
+    expect(result.drafts[0].variants.map((v) => v.size)).toEqual([
+      'P',
+      'M',
+      'G',
+      'GG',
+    ]);
+    expect(result.drafts[1].name).toContain('P-51 Mustang');
+    expect(result.grouped).toBe(4);
+  });
+  it('prioriza a peça manual ligada a qualquer tamanho e preserva peças editadas', () => {
+    const rows = items.slice(0, 3).map((item) => ({
+      slug: item.id.toLowerCase(),
+      reference: item.permalink,
+      name: item.name,
+      draft: true,
+    }));
+    const result = prepareImports(items, [
+      { slug: 'manual', reference: items[3].permalink },
+      ...rows,
+    ]);
+    expect(result.drafts).toHaveLength(0);
+    expect(result.updates).toHaveLength(0);
+    expect(result.merged).toEqual({
+      mlb1: 'manual',
+      mlb2: 'manual',
+      mlb3: 'manual',
+      mlb4: 'manual',
+    });
+  });
+});

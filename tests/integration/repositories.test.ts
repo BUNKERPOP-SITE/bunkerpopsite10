@@ -204,6 +204,61 @@ describe('Manual products repository', () => {
       await productRepository.remove(input.slug);
     });
   });
+  it('consolidates old size drafts and keeps one editable entry across syncs', async () => {
+    const products = ['P', 'M', 'G', 'Gg'].map((size, i) =>
+      mapItem(
+        {
+          ...rawItem,
+          id: 'MLB' + i,
+          title: 'Camiseta Onça ' + size + ' Estampa Localizada',
+          permalink: 'https://produto.mercadolivre.com.br/MLB-' + i,
+          variations: [],
+          attributes: [{ id: 'SIZE', value_name: size }],
+        },
+        'Teste',
+      ),
+    );
+    await repo.withLease(async (owner) => {
+      const syncedAt = new Date().toISOString();
+      for (const product of products)
+        await catalogRepository.replace(
+          { products: [product], syncedAt },
+          owner,
+          true,
+        );
+      const imported = async () =>
+        (await productRepository.list()).filter((p) =>
+          p.slug.startsWith('mlb'),
+        );
+      expect(await imported()).toHaveLength(4);
+      for (const order of [products, [...products].reverse()]) {
+        await catalogRepository.replace(
+          { products: order, syncedAt },
+          owner,
+          true,
+        );
+        const rows = await imported();
+        expect(rows).toHaveLength(1);
+        expect(rows[0].name).toBe('Camiseta Onça Estampa Localizada');
+        expect(rows[0].variants.map((v) => v.size)).toEqual([
+          'P',
+          'M',
+          'G',
+          'GG',
+        ]);
+      }
+      await catalogRepository.replace(
+        { products: products.slice(1), syncedAt },
+        owner,
+        true,
+      );
+      expect(await imported()).toHaveLength(1);
+      await catalogRepository.replace({ products: [], syncedAt }, owner, true);
+      expect(await imported()).toHaveLength(1);
+      for (const item of products)
+        await productRepository.remove(item.id.toLowerCase());
+    });
+  });
   it('creates, updates, rejects duplicate slugs and removes products', async () => {
     await productRepository.create(shirt);
     await expect(productRepository.create(shirt)).rejects.toThrow('slug_taken');
