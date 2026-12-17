@@ -54,7 +54,12 @@ export async function savePhoto(
  * arquivo órfão no Blob, então é registrada sem desfazer a operação.
  */
 export async function deletePhotos(urls: string[]) {
-  const stored = urls.filter((url) => url.startsWith('https://'));
+  const stored = urls.filter(
+    (url) =>
+      url.startsWith('https://') &&
+      isAllowedPhotoUrl(url) &&
+      new URL(url).hostname.endsWith('.public.blob.vercel-storage.com'),
+  );
   if (!stored.length || !isStorageConfigured()) return;
   try {
     await del(stored);

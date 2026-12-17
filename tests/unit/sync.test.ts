@@ -1,5 +1,7 @@
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { adminMessages } from '@/lib/admin-messages';
+import { prepareImports } from '@/lib/catalog/import-listings';
+import { mapItem } from '@/lib/mercadolivre/adapter';
 import { rawItem } from '../fixtures/item';
 const mocks = vi.hoisted(() => ({
   connection: vi.fn(),
@@ -171,6 +173,56 @@ describe('atomic catalog synchronization', () => {
 });
 
 describe('Mercado Livre no painel manual', () => {
+  it('prepara cadastros ocultos, preserva vínculos e descarta links inválidos', () => {
+    const item = mapItem(rawItem, 'Descrição');
+    const records = [
+      {
+        slug: 'tucano',
+        reference: 'https://www.mercadolivre.com.br/tucano/up/MLBU99',
+      },
+    ];
+    const result = prepareImports(
+      [
+        item,
+        item,
+        {
+          ...item,
+          id: 'MLB456',
+          permalink: 'https://produto.mercadolivre.com.br/MLB-456',
+          userProductId: 'MLBU99',
+        },
+        { ...item, permalink: null },
+      ],
+      records,
+    );
+    expect(result).toMatchObject({
+      existing: 2,
+      skipped: 1,
+      drafts: [
+        {
+          slug: 'mlb123',
+          hidden: true,
+          featured: false,
+          price: 89.9,
+          reference: item.permalink,
+          photos: [{ url: item.images[0] }],
+          variants: [{ size: 'M', color: 'Oliva' }],
+        },
+      ],
+    });
+    expect(
+      prepareImports(
+        [item],
+        [
+          {
+            slug: 'outra',
+            reference:
+              'https://produto.mercadolivre.com.br/MLB-123-outra?tracking=1',
+          },
+        ],
+      ).existing,
+    ).toBe(1);
+  });
   it('conecta e sincroniza usando a conta configurada', async () => {
     vi.stubEnv('CATALOG_MODE', 'manual');
     vi.stubEnv('ML_CLIENT_ID', '123');
@@ -190,6 +242,11 @@ describe('Mercado Livre no painel manual', () => {
     expect(mocks.save).toHaveBeenCalledOnce();
     mocks.read.mockResolvedValueOnce({ results: [] });
     expect((await syncCatalog()).count).toBe(0);
+    expect(mocks.replace).toHaveBeenCalledWith(
+      expect.anything(),
+      'test-owner',
+      true,
+    );
   });
   it('bloqueia outra conta e mantém a demonstração isolada', async () => {
     vi.stubEnv('CATALOG_MODE', 'manual');
@@ -204,7 +261,6 @@ describe('Mercado Livre no painel manual', () => {
     expect(mocks.exchange).not.toHaveBeenCalled();
   });
   it('oferece apenas anúncios ativos com link seguro no cadastro', async () => {
-    const { mapItem } = await import('@/lib/mercadolivre/adapter');
     const item = mapItem(rawItem, 'Teste');
     vi.mocked(catalogRepository.read).mockResolvedValueOnce({
       syncedAt: new Date().toISOString(),

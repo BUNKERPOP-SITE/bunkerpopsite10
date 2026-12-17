@@ -3,6 +3,8 @@ import { beforeAll, afterAll, describe, expect, it, vi } from 'vitest';
 import { database } from '@/lib/db/client';
 import { integrationRepository as repo } from '@/lib/db/integration.repository';
 import { catalogRepository } from '@/lib/db/catalog.repository';
+import { rawItem } from '../fixtures/item';
+import { mapItem } from '@/lib/mercadolivre/adapter';
 import { demoProducts } from '@/lib/catalog/demo';
 import { productRepository } from '@/lib/db/product.repository';
 import type { ManualProductInput } from '@/lib/catalog/manual';
@@ -156,6 +158,51 @@ describe('Manual products repository', () => {
       categories: ['militares'],
     });
     expect(products.find((p) => p.slug === tucano)?.photos).toHaveLength(3);
+  });
+  it('imports new listings once and preserves edits even after a title change', async () => {
+    const product = mapItem(rawItem, 'Descrição');
+    const snapshot = {
+      products: [product],
+      syncedAt: new Date().toISOString(),
+    };
+    await repo.withLease(async (owner) => {
+      await catalogRepository.replace(snapshot, owner, true);
+      expect((await catalogRepository.read()).manualImport).toEqual({
+        created: 1,
+        existing: 0,
+        skipped: 0,
+      });
+      const imported = await productRepository.findBySlug('mlb123');
+      expect(imported).toMatchObject({
+        hidden: true,
+        reference: product.permalink,
+        photos: [{ url: product.images[0] }],
+      });
+      if (!imported) throw new Error('missing_import');
+      const { createdAt, ...input } = imported;
+      expect(createdAt).toBeTruthy();
+      await productRepository.update(input.slug, {
+        ...input,
+        hidden: false,
+        name: 'Minha peça',
+        reference: null,
+      });
+      await catalogRepository.replace(
+        { ...snapshot, products: [{ ...product, name: 'Novo título' }] },
+        owner,
+        true,
+      );
+      expect((await catalogRepository.read()).manualImport).toEqual({
+        created: 0,
+        existing: 1,
+        skipped: 0,
+      });
+      expect(await productRepository.findBySlug(input.slug)).toMatchObject({
+        name: 'Minha peça',
+        hidden: false,
+      });
+      await productRepository.remove(input.slug);
+    });
   });
   it('creates, updates, rejects duplicate slugs and removes products', async () => {
     await productRepository.create(shirt);

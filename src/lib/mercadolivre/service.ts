@@ -14,6 +14,7 @@ import {
   type Tokens,
 } from './client';
 import type { Product } from '../catalog/model';
+import { isManual } from '../catalog/manual';
 import { canSyncListings } from '../site';
 
 async function saveTokens(tokens: Tokens, owner: string) {
@@ -188,7 +189,11 @@ export async function syncCatalog() {
         }
       }
       const syncedAt = new Date().toISOString();
-      await catalogRepository.replace({ products, syncedAt }, owner);
+      await catalogRepository.replace(
+        { products, syncedAt },
+        owner,
+        isManual(),
+      );
       await integrationRepository.clearError();
       return { count: products.length, syncedAt };
     } catch (error) {
