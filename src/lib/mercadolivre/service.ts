@@ -14,7 +14,7 @@ import {
   type Tokens,
 } from './client';
 import type { Product } from '../catalog/model';
-import { isLive } from '../site';
+import { canSyncListings } from '../site';
 
 async function saveTokens(tokens: Tokens, owner: string) {
   await integrationRepository.save(
@@ -25,7 +25,7 @@ async function saveTokens(tokens: Tokens, owner: string) {
   );
 }
 export async function connectAccount(code: string, verifier: string) {
-  if (!isLive()) throw new IntegrationError('live_mode_required');
+  if (!canSyncListings()) throw new IntegrationError('live_mode_required');
   return integrationRepository.withLease(async (owner) => {
     const tokens = await exchangeToken({
       grant_type: 'authorization_code',
@@ -47,6 +47,11 @@ async function currentToken(owner: string) {
   const connection = await integrationRepository.connection();
   if (!connection || connection.requires_reauth)
     throw new IntegrationError('authorization_required');
+  if (
+    process.env.ML_SELLER_ID &&
+    process.env.ML_SELLER_ID !== connection.seller_id
+  )
+    throw new IntegrationError('seller_mismatch');
   const tokens = tokenSchema.parse(
     JSON.parse(unseal(connection.encrypted_tokens)),
   );
@@ -73,7 +78,7 @@ const searchSchema = z
   })
   .nullable();
 export async function syncCatalog() {
-  if (!isLive()) throw new IntegrationError('live_mode_required');
+  if (!canSyncListings()) throw new IntegrationError('live_mode_required');
   return integrationRepository.withLease(async (owner) => {
     try {
       const deadline = Date.now() + 110000;

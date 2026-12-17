@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/security/auth';
 import { isManual } from '@/lib/catalog/manual';
+import { getListingOptions } from '@/lib/catalog/service';
 import { ProductForm } from '@/components/admin/product-form';
 export const metadata = {
   title: 'Nova peça',
@@ -16,7 +17,7 @@ export default async function NewProductPage() {
         <Link href="/admin/produtos">PRODUTOS</Link> / NOVA PEÇA
       </p>
       <h1>Nova peça.</h1>
-      <ProductForm product={null} />
+      <ProductForm listings={await getListingOptions()} product={null} />
     </div>
   );
 }

@@ -10,6 +10,10 @@
 
 Confirmar a compatibilidade da aplicação e da conta em ambiente real. Restrições de conta, permissões, descrição, variações ou mudanças de API podem exigir ajustes. Não se declara validação real usando fixtures.
 
+## Catálogo manual
+
+Com `CATALOG_MODE=manual`, use **Conectar Mercado Livre** e depois **Sincronizar agora** em `/admin`. Em **Gerenciar produtos**, abra a peça, escolha o anúncio em **Controle interno** e salve. O seletor mostra o preço e a disponibilidade da última sincronização. Só o link é copiado para a peça. A vitrine continua usando o cadastro local. Se um anúncio sair do catálogo sincronizado, revise o link salvo na peça. O cron ignora o modo manual até a primeira conexão.
+
 ## Autorização
 
 OAuth usa `state` aleatório e PKCE S256, com verifier em cookie criptografado, HttpOnly, SameSite=Lax e validade de dez minutos. O callback exige sessão administrativa válida. A conta é vinculada ao vendedor esperado e, após a primeira conexão, ao vendedor persistido.

@@ -11,7 +11,7 @@ import {
   type FormEvent,
 } from 'react';
 import { saveProduct } from '@/app/admin/produtos/actions';
-import { categories, slugify } from '@/lib/catalog/model';
+import { categories, formatPrice, slugify } from '@/lib/catalog/model';
 import {
   defaultMeasurements,
   maxPhotos,
@@ -21,6 +21,7 @@ import {
   type MeasurementRow,
   type ManualProductRecord,
 } from '@/lib/catalog/manual';
+import type { getListingOptions } from '@/lib/catalog/service';
 import type {
   PhotoEntry,
   ProductField,
@@ -71,10 +72,13 @@ function FieldError({
 
 export function ProductForm({
   product,
+  listings,
 }: {
+  listings: Awaited<ReturnType<typeof getListingOptions>>;
   product: ManualProductRecord | null;
 }) {
   const [state, formAction, pending] = useActionState(saveProduct, {});
+  const [reference, setReference] = useState(product?.reference ?? '');
   const [name, setName] = useState(product?.name ?? '');
   const [slug, setSlug] = useState(product?.slug ?? '');
   const [slugEdited, setSlugEdited] = useState(false);
@@ -659,6 +663,38 @@ export function ProductForm({
 
       <fieldset className="form-block">
         <legend>Controle interno</legend>
+        {listings === null && (
+          <p role="alert">
+            Não foi possível carregar os anúncios. Você pode preencher o link
+            manualmente.
+          </p>
+        )}
+        {listings && listings.length > 0 && (
+          <label>
+            Anúncio do Mercado Livre
+            <span className="field-hint">
+              A seleção preenche o link abaixo. Preço e disponibilidade
+              correspondem à última sincronização.
+            </span>
+            <select
+              value={listings.find((item) => item.url === reference)?.id ?? ''}
+              onChange={(event) => {
+                const item = listings.find(
+                  (item) => item.id === event.target.value,
+                );
+                setReference(item?.url ?? '');
+              }}
+            >
+              <option value="">Informar link manualmente</option>
+              {listings.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.name} · {item.id} · {formatPrice(item.price)}
+                  {!item.available && ' · Indisponível'}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <label>
           Link do anúncio no Mercado Livre
           <span className="field-hint">
@@ -669,7 +705,8 @@ export function ProductForm({
             name="reference"
             type="url"
             inputMode="url"
-            defaultValue={product?.reference ?? ''}
+            value={reference}
+            onChange={(event) => setReference(event.target.value)}
             aria-invalid={!!errors?.reference}
             aria-describedby={describedBy('reference')}
           />

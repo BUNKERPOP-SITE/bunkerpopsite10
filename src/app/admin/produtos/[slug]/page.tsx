@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/security/auth';
 import { productRepository } from '@/lib/db/product.repository';
 import { isManual, slugPattern } from '@/lib/catalog/manual';
+import { getListingOptions } from '@/lib/catalog/service';
 import { ProductForm } from '@/components/admin/product-form';
 import { deleteProduct } from '../actions';
 export const metadata = {
@@ -40,7 +41,7 @@ export default async function EditProductPage({
           </Link>
         )}
       </p>
-      <ProductForm product={product} />
+      <ProductForm listings={await getListingOptions()} product={product} />
       <details className="danger-zone">
         <summary>Excluir peça</summary>
         <form action={deleteProduct}>
