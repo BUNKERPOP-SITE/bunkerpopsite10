@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { constantEqual } from '@/lib/security/crypto';
 import { syncCatalog } from '@/lib/mercadolivre/service';
 import { errorCode } from '@/lib/mercadolivre/client';
-import { isLive } from '@/lib/site';
+import { integrationRepository } from '@/lib/db/integration.repository';
+import { canSyncListings, isLive } from '@/lib/site';
 export const maxDuration = 180;
 export async function GET(request: NextRequest) {
   const secret = process.env.CRON_SECRET;
@@ -15,8 +16,10 @@ export async function GET(request: NextRequest) {
     )
   )
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  if (!isLive()) return NextResponse.json({ skipped: 'demo_mode' });
+  if (!canSyncListings()) return NextResponse.json({ skipped: 'demo_mode' });
   try {
+    if (!isLive() && !(await integrationRepository.connection()))
+      return NextResponse.json({ skipped: 'not_connected' });
     return NextResponse.json(await syncCatalog());
   } catch (error) {
     const code = errorCode(error);

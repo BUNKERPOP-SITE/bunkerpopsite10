@@ -8,7 +8,7 @@ export const adminMessages: Record<string, string> = {
   credentials_missing:
     'Confira as credenciais, a URL de retorno e a chave de criptografia.',
   connected:
-    'Conta conectada. Execute a sincronização para publicar os produtos.',
+    'Conta conectada. Clique em “Sincronizar agora” para buscar os anúncios.',
   saved: 'Curadoria salva.',
   sync_success: 'Catálogo sincronizado.',
   integration_busy:
@@ -19,7 +19,7 @@ export const adminMessages: Record<string, string> = {
   invalid_oauth:
     'A autorização expirou ou não é válida. Inicie a conexão novamente pelo painel.',
   live_mode_required:
-    'A demonstração não se conecta à conta real. Configure CATALOG_MODE=live.',
+    'A demonstração não se conecta à conta real. Use o modo manual ou live.',
   integration_failed:
     'Não foi possível concluir a integração. O catálogo anterior foi preservado.',
   api_rate_limited:

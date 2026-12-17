@@ -2,10 +2,33 @@ import 'server-only';
 import { cache } from 'react';
 import { demoProducts } from './demo';
 import { isManual, toManualProduct } from './manual';
-import type { Catalog } from './model';
+import { safePermalink, type Catalog } from './model';
 import { isLive } from '../site';
 import { catalogRepository } from '../db/catalog.repository';
 import { productRepository } from '../db/product.repository';
+
+export async function getListingOptions() {
+  try {
+    const snapshot = await catalogRepository.read();
+    return snapshot.products.flatMap((item) => {
+      const url = safePermalink(item.permalink);
+      if (item.source !== 'mercadolivre' || item.status !== 'active' || !url)
+        return [];
+      return [
+        {
+          id: item.id,
+          name: item.name,
+          url,
+          price: item.price,
+          available: item.available,
+        },
+      ];
+    });
+  } catch {
+    console.error('listing_options_read_failed');
+    return null;
+  }
+}
 
 export const getCatalog = cache(async (): Promise<Catalog> => {
   if (isManual()) {

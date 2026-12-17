@@ -14,7 +14,7 @@ import { catalogRepository } from '@/lib/db/catalog.repository';
 import { credentials, errorCode } from '@/lib/mercadolivre/client';
 import { syncCatalog } from '@/lib/mercadolivre/service';
 import { categories } from '@/lib/catalog/model';
-import { isLive } from '@/lib/site';
+import { canSyncListings, isLive } from '@/lib/site';
 
 export async function login(form: FormData) {
   let destination = '/admin?message=login_failed';
@@ -54,7 +54,7 @@ export async function logout() {
 }
 export async function connect() {
   await requireAdmin();
-  if (!isLive()) redirect('/admin?message=live_mode_required');
+  if (!canSyncListings()) redirect('/admin?message=live_mode_required');
   let location: string;
   try {
     const { id, redirect: callback } = credentials();

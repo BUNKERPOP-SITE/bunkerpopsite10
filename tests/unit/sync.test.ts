@@ -17,14 +17,16 @@ vi.mock('@/lib/db/integration.repository', () => ({
   },
 }));
 vi.mock('@/lib/db/catalog.repository', () => ({
-  catalogRepository: { replace: mocks.replace },
+  catalogRepository: { replace: mocks.replace, read: vi.fn() },
 }));
 vi.mock('@/lib/mercadolivre/client', async (original) => ({
   ...(await original<typeof import('@/lib/mercadolivre/client')>()),
   readResource: mocks.read,
   exchangeToken: mocks.exchange,
 }));
-import { syncCatalog } from '@/lib/mercadolivre/service';
+import { getListingOptions } from '@/lib/catalog/service';
+import { catalogRepository } from '@/lib/db/catalog.repository';
+import { connectAccount, syncCatalog } from '@/lib/mercadolivre/service';
 import { seal, unseal } from '@/lib/security/crypto';
 import { IntegrationError } from '@/lib/mercadolivre/client';
 beforeEach(() => {
@@ -120,5 +122,62 @@ describe('atomic catalog synchronization', () => {
     });
     await expect(syncCatalog()).rejects.toThrow('authorization_required');
     expect(mocks.exchange).not.toHaveBeenCalled();
+  });
+});
+
+describe('Mercado Livre no painel manual', () => {
+  it('conecta e sincroniza usando a conta configurada', async () => {
+    vi.stubEnv('CATALOG_MODE', 'manual');
+    vi.stubEnv('ML_CLIENT_ID', '123');
+    vi.stubEnv('ML_CLIENT_SECRET', 'test-only');
+    vi.stubEnv(
+      'ML_REDIRECT_URI',
+      'https://example.com/api/mercadolivre/callback',
+    );
+    vi.stubEnv('ML_SELLER_ID', '10');
+    mocks.exchange.mockResolvedValueOnce({
+      access_token: 'test',
+      refresh_token: 'refresh',
+      expires_in: 3600,
+      user_id: 10,
+    });
+    await connectAccount('code', 'verifier');
+    expect(mocks.save).toHaveBeenCalledOnce();
+    mocks.read.mockResolvedValueOnce({ results: [] });
+    expect((await syncCatalog()).count).toBe(0);
+  });
+  it('bloqueia outra conta e mantém a demonstração isolada', async () => {
+    vi.stubEnv('CATALOG_MODE', 'manual');
+    vi.stubEnv('ML_SELLER_ID', '11');
+    await expect(syncCatalog()).rejects.toThrow('seller_mismatch');
+    vi.stubEnv('CATALOG_MODE', 'demo');
+    await expect(connectAccount('code', 'verifier')).rejects.toThrow(
+      'live_mode_required',
+    );
+    await expect(syncCatalog()).rejects.toThrow('live_mode_required');
+    expect(mocks.read).not.toHaveBeenCalled();
+    expect(mocks.exchange).not.toHaveBeenCalled();
+  });
+  it('oferece apenas anúncios ativos com link seguro no cadastro', async () => {
+    const { mapItem } = await import('@/lib/mercadolivre/adapter');
+    const item = mapItem(rawItem, 'Teste');
+    vi.mocked(catalogRepository.read).mockResolvedValueOnce({
+      syncedAt: new Date().toISOString(),
+      products: [
+        item,
+        { ...item, status: 'paused' },
+        { ...item, source: 'demo' },
+        { ...item, permalink: 'https://example.com/' },
+      ],
+    });
+    expect(await getListingOptions()).toEqual([
+      {
+        id: item.id,
+        name: item.name,
+        url: item.permalink,
+        price: item.price,
+        available: item.available,
+      },
+    ]);
   });
 });

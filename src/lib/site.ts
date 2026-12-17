@@ -5,6 +5,8 @@ export const site = {
   url: process.env.SITE_URL || 'http://localhost:3000',
 };
 export const isLive = () => process.env.CATALOG_MODE === 'live';
+export const canSyncListings = () =>
+  isLive() || process.env.CATALOG_MODE === 'manual';
 export const isIndexable = () =>
   isLive() &&
   process.env.SITE_INDEXABLE === 'true' &&

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/security/auth';
 import { integrationRepository } from '@/lib/db/integration.repository';
+import { catalogRepository } from '@/lib/db/catalog.repository';
 import { getCatalog } from '@/lib/catalog/service';
 import { categories } from '@/lib/catalog/model';
 import { adminMessages } from '@/lib/admin-messages';
@@ -18,10 +19,13 @@ export default async function AdminPage({
   await requireAdmin();
   const { message } = await searchParams;
   const catalog = await getCatalog();
+  let syncedAt = catalog.syncedAt;
   let connection = null;
   let databaseError = false;
   try {
     connection = await integrationRepository.connection();
+    if (connection && catalog.mode === 'manual')
+      syncedAt = (await catalogRepository.read()).syncedAt;
   } catch {
     databaseError = true;
   }
@@ -43,22 +47,20 @@ export default async function AdminPage({
         <div>
           <dt>Integração</dt>
           <dd>
-            {catalog.mode === 'manual'
-              ? 'Catálogo manual'
-              : catalog.mode === 'demo'
-                ? 'Modo demonstração'
-                : connection
-                  ? connection.requires_reauth
-                    ? 'Reconexão necessária'
-                    : `Vendedor ${connection.seller_id}`
-                  : 'Conta não conectada'}
+            {catalog.mode === 'demo'
+              ? 'Modo demonstração'
+              : connection
+                ? connection.requires_reauth
+                  ? 'Reconexão necessária'
+                  : `Vendedor ${connection.seller_id}`
+                : 'Conta não conectada'}
           </dd>
         </div>
         <div>
           <dt>Última sincronização (Brasília)</dt>
           <dd>
-            {catalog.syncedAt
-              ? new Date(catalog.syncedAt).toLocaleString('pt-BR', {
+            {syncedAt
+              ? new Date(syncedAt).toLocaleString('pt-BR', {
                   timeZone: 'America/Sao_Paulo',
                 })
               : 'Ainda não realizada'}
@@ -91,6 +93,12 @@ export default async function AdminPage({
           <button className="text-button">Sair do painel</button>
         </form>
       </div>
+      {catalog.mode === 'manual' && syncedAt && (
+        <p className="muted">
+          Para vincular um anúncio, abra o cadastro da peça e selecione o
+          anúncio em “Controle interno”.
+        </p>
+      )}
       <h2>Curadoria dos produtos</h2>
       <p className="muted">
         Categorias e destaques são locais. Banners e informações editoriais
