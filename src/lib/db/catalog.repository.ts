@@ -1,4 +1,5 @@
 import 'server-only';
+import { prepareImports } from '../catalog/import-listings';
 import { database } from './client';
 import { writeWithLease } from './lease.repository';
 import { snapshotSchema, type Snapshot } from '../catalog/model';
@@ -37,9 +38,26 @@ export const catalogRepository = {
       }),
     };
   },
-  async replace(snapshot: Snapshot, owner: string) {
+  async replace(snapshot: Snapshot, owner: string, importManual = false) {
     const payload = snapshotSchema.parse(snapshot);
     await writeWithLease(owner, async (sql) => {
+      if (importManual) {
+        await sql`LOCK TABLE manual_products IN SHARE ROW EXCLUSIVE MODE`;
+        const records = await sql<
+          { slug: string; reference: string | null }[]
+        >`SELECT slug, reference FROM manual_products`;
+        const { drafts, existing, skipped } = prepareImports(
+          payload.products,
+          records,
+        );
+        if (drafts.length) {
+          await sql`INSERT INTO manual_products (slug,name,description,price,variants,photos,hidden,reference)
+            SELECT slug,name,description,price,variants,photos,true,reference
+            FROM jsonb_to_recordset(${sql.json(drafts)}::jsonb)
+              AS draft(slug text,name text,description text,price numeric,variants jsonb,photos jsonb,reference text)`;
+        }
+        payload.manualImport = { created: drafts.length, existing, skipped };
+      }
       await sql`INSERT INTO catalog_snapshot (id, payload) VALUES (1, ${sql.json(payload)}) ON CONFLICT (id) DO UPDATE SET payload = EXCLUDED.payload`;
     });
   },

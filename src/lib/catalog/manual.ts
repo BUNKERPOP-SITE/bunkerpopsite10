@@ -9,7 +9,7 @@ const label = z.string().trim().min(1);
 const localPhoto =
   /^\/colecao\/[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9_-]+\.(?:webp|png|jpe?g|avif)$/;
 
-/** Fotos do repositório (public/colecao) ou do Vercel Blob público. */
+/** Fotos do repositório (public/colecao) do Mercado Livre ou do Vercel Blob público. */
 export function isAllowedPhotoUrl(value: string) {
   if (localPhoto.test(value)) return true;
   try {
@@ -19,7 +19,8 @@ export function isAllowedPhotoUrl(value: string) {
       !url.username &&
       !url.password &&
       !url.port &&
-      /^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/.test(url.hostname)
+      (url.hostname === 'http2.mlstatic.com' ||
+        /^[a-z0-9-]+\.public\.blob\.vercel-storage\.com$/.test(url.hostname))
     );
   } catch {
     return false;

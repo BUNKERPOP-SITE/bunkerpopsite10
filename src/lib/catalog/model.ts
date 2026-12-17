@@ -12,6 +12,7 @@ export const categories = [
 
 export const productSchema = z.object({
   id: z.string(),
+  userProductId: z.string().optional(),
   slug: z.string(),
   name: z.string(),
   description: z.string(),
@@ -57,6 +58,13 @@ export type ManualProduct = Omit<
 export type CatalogProduct = Product | ManualProduct;
 export const snapshotSchema = z.object({
   products: z.array(productSchema),
+  manualImport: z
+    .object({
+      created: z.int().nonnegative(),
+      existing: z.int().nonnegative(),
+      skipped: z.int().nonnegative(),
+    })
+    .optional(),
   syncedAt: z.string().nullable(),
 });
 export type Snapshot = z.infer<typeof snapshotSchema>;

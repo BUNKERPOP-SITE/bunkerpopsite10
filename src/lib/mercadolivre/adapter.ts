@@ -6,6 +6,7 @@ const attributeSchema = z.object({
 });
 export const itemSchema = z.object({
   id: z.string().regex(/^MLB\d+$/),
+  user_product_id: z.string().nullish(),
   title: z.string(),
   price: z.number().nonnegative(),
   currency_id: z.string(),
@@ -58,6 +59,7 @@ export function mapItem(raw: unknown, description: string): Product {
       : [];
   return {
     id: item.id,
+    userProductId: item.user_product_id ?? undefined,
     slug: `${slugify(item.title)}-${item.id.toLowerCase()}`,
     name: item.title,
     price: item.price,

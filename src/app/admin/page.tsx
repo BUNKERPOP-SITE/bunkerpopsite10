@@ -19,16 +19,18 @@ export default async function AdminPage({
   await requireAdmin();
   const { message } = await searchParams;
   const catalog = await getCatalog();
-  let syncedAt = catalog.syncedAt;
+  let snapshot = null;
   let connection = null;
   let databaseError = false;
   try {
     connection = await integrationRepository.connection();
     if (connection && catalog.mode === 'manual')
-      syncedAt = (await catalogRepository.read()).syncedAt;
+      snapshot = await catalogRepository.read();
   } catch {
     databaseError = true;
   }
+  const syncedAt = snapshot?.syncedAt ?? catalog.syncedAt;
+  const summary = snapshot?.manualImport;
   return (
     <div className="container admin-page">
       <p className="eyebrow">BUNKERPOP / CONTROLE DA VITRINE</p>
@@ -93,11 +95,35 @@ export default async function AdminPage({
           <button className="text-button">Sair do painel</button>
         </form>
       </div>
-      {catalog.mode === 'manual' && syncedAt && (
-        <p className="muted">
-          Para vincular um anúncio, abra o cadastro da peça e selecione o
-          anúncio em “Controle interno”.
-        </p>
+      {snapshot?.syncedAt && (
+        <div className="muted">
+          <p>
+            Última busca no Mercado Livre · Anúncios recebidos:{' '}
+            {snapshot.products.length}
+            {summary && (
+              <>
+                {' '}
+                · Peças criadas: {summary.created} · Já cadastradas:{' '}
+                {summary.existing} · Ignorados: {summary.skipped}
+              </>
+            )}
+          </p>
+          {snapshot.products.length > 0 &&
+            (summary ? (
+              <p>
+                As novas peças ficam ocultas. Em{' '}
+                <Link className="underlined-link" href="/admin/produtos">
+                  Gerenciar produtos
+                </Link>
+                , revise cada peça, desmarque “Ocultar da vitrine” e salve.
+              </p>
+            ) : (
+              <p>
+                Clique em “Sincronizar agora” para cadastrar os anúncios como
+                peças ocultas.
+              </p>
+            ))}
+        </div>
       )}
       <h2>Curadoria dos produtos</h2>
       <p className="muted">
